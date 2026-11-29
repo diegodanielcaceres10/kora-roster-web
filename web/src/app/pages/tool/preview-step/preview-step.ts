@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { teamSizesLabel } from '../../../core/draw-teams';
 import { I18n } from '../../../i18n/i18n';
 import { Entitlements, LockReason } from '../../../plans/entitlements';
 import { LockNotice } from '../../../plans/lock-notice/lock-notice';
@@ -62,17 +63,9 @@ export class PreviewStep {
     () => this.store.players().filter((p) => p.isGoalkeeper).length,
   );
 
-  // Sizes of the teams as they would come out: "6 vs 6", "5 vs 6" with two teams, a single figure
-  // or a range with more.
-  protected readonly playersPerTeam = computed(() => {
-    const count = this.store.playerCount();
-    const teams = this.store.teamCount();
-    if (teams <= 0) return '0';
-    const low = Math.floor(count / teams);
-    const high = Math.ceil(count / teams);
-    if (low === high) return teams === 2 ? `${low} vs ${low}` : String(low);
-    return teams === 2 ? `${low} vs ${high}` : `${low}–${high}`;
-  });
+  protected readonly playersPerTeam = computed(() =>
+    teamSizesLabel(this.store.playerCount(), this.store.teamCount()),
+  );
 
   protected readonly isEven = computed(() => {
     const teams = this.store.teamCount();

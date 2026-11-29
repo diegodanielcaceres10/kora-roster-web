@@ -121,3 +121,13 @@ export function findPlayer<T extends { id: string }>(
   }
   return null;
 }
+
+// The sizes of the teams as they would come out: "6 vs 6" or "5 vs 6" with two teams, a single
+// figure or a range ("3–4") with more.
+export function teamSizesLabel(playerCount: number, teamCount: number): string {
+  if (teamCount <= 0) return '0';
+  const low = Math.floor(playerCount / teamCount);
+  const high = Math.ceil(playerCount / teamCount);
+  if (low === high) return teamCount === 2 ? `${low} vs ${low}` : String(low);
+  return teamCount === 2 ? `${low} vs ${high}` : `${low}–${high}`;
+}

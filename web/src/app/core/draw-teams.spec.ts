@@ -8,6 +8,7 @@ import {
   MAX_TEAM_SIZE,
   MIN_TEAM_SIZE,
   playerRange,
+  teamSizesLabel,
 } from './draw-teams';
 
 interface Player {
@@ -489,5 +490,28 @@ describe('findPlayer', () => {
   it('gives null when nobody has that id', () => {
     expect(findPlayer(groups, 'z')).toBeNull();
     expect(findPlayer([], 'a')).toBeNull();
+  });
+});
+
+describe('teamSizesLabel', () => {
+  it.each([
+    [12, 2, '6 vs 6'],
+    [11, 2, '5 vs 6'],
+    [12, 3, '4'],
+    [11, 3, '3–4'],
+    [13, 4, '3–4'],
+    [12, 4, '3'],
+  ])('says %i players in %i teams as "%s"', (players, teams, label) => {
+    expect(teamSizesLabel(players, teams)).toBe(label);
+  });
+
+  it('says 0 when there are no teams', () => {
+    expect(teamSizesLabel(10, 0)).toBe('0');
+    expect(teamSizesLabel(10, -1)).toBe('0');
+  });
+
+  it('says zeros when there are no players', () => {
+    expect(teamSizesLabel(0, 2)).toBe('0 vs 0');
+    expect(teamSizesLabel(0, 3)).toBe('0');
   });
 });
