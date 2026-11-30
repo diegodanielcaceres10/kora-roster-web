@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { MAX_TEAMS, MIN_TEAMS } from '../../../core/draw-teams';
 import { formatTeamsForWhatsApp, Numbering } from '../../../core/format-teams';
 import { StoryInput } from '../../../core/story-layout';
 import { I18n } from '../../../i18n/i18n';
@@ -79,12 +78,11 @@ export class PreferencesEditor {
   protected readonly lock = signal<{ reason: LockReason; message: string } | null>(null);
 
   protected readonly teamCountOptions = computed<SegmentedOption[]>(() =>
-    Array.from({ length: MAX_TEAMS - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i).map((count) => {
-      const locked = this.entitlements.teamsLock(count);
-      const option: SegmentedOption = { value: String(count), label: String(count) };
-      if (locked) option.locked = locked;
-      return option;
-    }),
+    this.entitlements.teamCountChoices().map(({ count, lock }) => ({
+      value: String(count),
+      label: String(count),
+      ...(lock && { locked: lock }),
+    })),
   );
   protected readonly teamCountValue = computed(() => String(this.draft().teamCount));
   protected readonly visibleTeams = computed(() => this.draft().teams);

@@ -90,12 +90,11 @@ export class PreviewStep {
   protected readonly String = String;
 
   protected readonly teamOptions = computed<SegmentedOption[]>(() =>
-    [2, 3, 4, 5, 6].map((count) => {
-      const locked = this.entitlements.teamsLock(count);
-      const option: SegmentedOption = { value: String(count), label: String(count) };
-      if (locked) option.locked = locked;
-      return option;
-    }),
+    this.entitlements.teamCountChoices().map(({ count, lock }) => ({
+      value: String(count),
+      label: String(count),
+      ...(lock && { locked: lock }),
+    })),
   );
   protected readonly teamValue = computed(() => String(this.store.teamCount()));
 

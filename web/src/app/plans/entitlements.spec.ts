@@ -2,6 +2,7 @@ import { computed } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Auth } from '../auth/auth';
 import { makeCredential, provideFakeGoogle } from '../auth/testing';
+import { MAX_TEAMS, MIN_TEAMS } from '../core/draw-teams';
 import { Entitlements } from './entitlements';
 
 async function setup() {
@@ -86,6 +87,48 @@ describe('Entitlements', () => {
       expect(three()).toBe('sign-in');
       signIn();
       expect(three()).toBeNull();
+    });
+  });
+
+  describe('the choices of how many teams', () => {
+    const locksOf = (entitlements: Entitlements) =>
+      entitlements.teamCountChoices().map((choice) => choice.lock);
+
+    it('offers every number of teams from the fewest to the most, in order', async () => {
+      const { entitlements } = await setup();
+      const expected = Array.from({ length: MAX_TEAMS - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i);
+      expect(entitlements.teamCountChoices().map((choice) => choice.count)).toEqual(expected);
+    });
+
+    it('locks them as the lock on a number of teams does, without an account', async () => {
+      const { entitlements } = await setup();
+      expect(locksOf(entitlements)).toEqual([null, 'sign-in', 'sign-in', 'premium', 'premium']);
+    });
+
+    it('opens up to 4 teams with an account, and keeps 5 and 6 for Premium', async () => {
+      const { entitlements, signIn } = await setup();
+      signIn();
+      expect(locksOf(entitlements)).toEqual([null, null, null, 'premium', 'premium']);
+    });
+
+    it('never disagrees with the lock on a number of teams', async () => {
+      const { entitlements, signIn } = await setup();
+      const agree = () =>
+        entitlements
+          .teamCountChoices()
+          .every((choice) => choice.lock === entitlements.teamsLock(choice.count));
+      expect(agree()).toBe(true);
+      signIn();
+      expect(agree()).toBe(true);
+    });
+
+    it('is up to date when the person signs in and out', async () => {
+      const { entitlements, auth, signIn } = await setup();
+      expect(entitlements.teamCountChoices()[1].lock).toBe('sign-in');
+      signIn();
+      expect(entitlements.teamCountChoices()[1].lock).toBeNull();
+      await auth.signOut();
+      expect(entitlements.teamCountChoices()[1].lock).toBe('sign-in');
     });
   });
 
