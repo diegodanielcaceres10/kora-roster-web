@@ -4,7 +4,7 @@ import { drawTeams, keepersFirst } from '../../core/draw-teams';
 import { parsePastedNames } from '../../core/parse-players';
 import { I18n } from '../../i18n/i18n';
 import { PageMeta } from '../../i18n/page-meta';
-import { UiButton, UiButtonLink, UiIcon } from '../../ui';
+import { UiButton, UiButtonLink, UiIcon, UiIconTile } from '../../ui';
 
 // What the demonstration pastes: numbered players, as the page names them, and the two ways of
 // marking a goalkeeper. It uses list markers that every language understands.
@@ -24,13 +24,10 @@ const demoTeamsOf = (sample: string[]) => {
 
 const STEP_ICONS = ['clipboard', 'adjustments-horizontal', 'send'] as const;
 
-const CARD_TILE =
-  'inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-xl text-amber-700 dark:text-primary';
-
 @Component({
   selector: 'app-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiButton, UiButtonLink, UiIcon],
+  imports: [UiButton, UiButtonLink, UiIcon, UiIconTile],
   host: { class: 'block' },
   templateUrl: './landing.html',
 })
@@ -42,7 +39,6 @@ export class Landing {
   protected readonly toolLink = computed(() => ['/', this.i18n.lang(), 'friendly']);
   protected readonly sample = computed(() => sampleOf(this.i18n.t().tool.playerName));
   protected readonly teams = computed(() => demoTeamsOf(this.sample()));
-  protected readonly tile = CARD_TILE;
 
   protected readonly steps = computed(() => {
     const { paste, balance, send } = this.t().steps;

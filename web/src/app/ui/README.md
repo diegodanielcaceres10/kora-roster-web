@@ -170,6 +170,17 @@ A small label.
 
 - `tone`: `neutral` (default), `primary`, `alternative`, `danger`
 
+### `UiIconTile` · `<ui-icon-tile>`
+
+An icon on a tinted rounded square, to open a section or a step.
+
+- `name` (required): any icon of `UiIcon`
+- `size`: `md` (default) or `sm`
+
+```html
+<ui-icon-tile name="shield" />
+```
+
 ### `UiLogo` · `<ui-logo>`
 
 The logo of Kora: the mark, the name and the Roster tag, centered on one horizontal line.
@@ -278,7 +289,7 @@ Not components, but just as easy to duplicate by accident:
   `maxTeams()`, `teamsLock(count)`, `storyImageLock()`; a lock is `'sign-in'`, `'premium'` or
   `null`). Never compare plans in a screen. `LockNotice` shows why a locked control is closed,
   with a link to sign in when an account is what is missing.
-- `core/story-layout.ts`, `core/contrast.ts` and `image/`: the story image. `layoutStory` works out
+- `core/story-layout/`, `core/contrast.ts` and `image/`: the story image. `layoutStory` works out
   where everything goes on a 1080 by 1920 page (pure, it needs no browser, and the text measure is
   given to it); `readableTextColor` gives white or near black for a background; `createStoryBlob`
   draws the layout on a canvas and gives back a PNG (`drawStory` and `canvasMeasure` are its parts).
@@ -295,8 +306,9 @@ Not components, but just as easy to duplicate by accident:
   `<html>`) and `ThemeToggle`, the moon and sun button of the header.
 - `auth/`: `Auth` (`user()`, `enabled`, `renderButton`, `signOut`) knows who signed in with
   Google; `GOOGLE_CLIENT_ID` turns sign in on (empty means off); `UserAvatar` shows a person's
-  photo or initial; `browserStorage` reads the page storage safely. Talk to Google only through
-  `Auth`, never directly.
+  photo or initial. Talk to Google only through `Auth`, never directly.
+- `platform/`: `browserStorage` reads the page storage safely (`Auth`, `Theme` and
+  `UserPreferences` use it).
 - `environments/` (next to `app/`): the settings that change per environment, `googleClientId` and
   `siteUrl`, in `environment.ts` (production) and `environment.development.ts` (local). They
   are public values, never secrets. `provideEnvironment` hands them to the app.

@@ -149,7 +149,7 @@
             <div class="space-y-1">
               <p
                 role="status"
-                [class]="statusClass()"
+                [class]="store.canDraw() ? 'text-alternative' : 'text-red-700'"
                 class="font-display text-sm font-bold uppercase tracking-wide"
               >
                 {{ status() }}

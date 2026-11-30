@@ -25,6 +25,7 @@ import {
   UiButton,
   UiCard,
   UiIcon,
+  UiIconTile,
   UiInput,
   UiSegmented,
 } from '../../../ui';
@@ -42,15 +43,20 @@ const NUMBERINGS: readonly Numbering[] = ['dot', 'paren', 'dash', 'none'];
 
 type PreviewView = 'message' | 'image';
 
-const TILE =
-  'inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-xl text-amber-700 dark:text-primary';
-const SECTION_TITLE = 'mr-auto font-display text-base font-black uppercase tracking-tight text-ink';
-const FIELD_LABEL = 'block font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted';
-
 @Component({
   selector: 'app-preferences-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LockNotice, StoryImagePreview, UiBadge, UiButton, UiCard, UiIcon, UiInput, UiSegmented],
+  imports: [
+    LockNotice,
+    StoryImagePreview,
+    UiBadge,
+    UiButton,
+    UiCard,
+    UiIcon,
+    UiIconTile,
+    UiInput,
+    UiSegmented,
+  ],
   host: { class: 'block' },
   templateUrl: './preferences-editor.html',
 })
@@ -63,9 +69,6 @@ export class PreferencesEditor {
 
   protected readonly t = computed(() => this.i18n.t().preferences);
   protected readonly textMax = HEADER_MAX;
-  protected readonly tile = TILE;
-  protected readonly sectionTitle = SECTION_TITLE;
-  protected readonly fieldLabel = FIELD_LABEL;
 
   protected readonly draft = signal<Preferences>(
     withIconsFromColors(this.preferences.active() ?? DEFAULT_PREFERENCES),

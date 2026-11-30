@@ -14,7 +14,7 @@
       </ui-button>
     </app-story-image-panel>
 
-    <div [class]="gridClass()">
+    <div class="grid grid-cols-1 gap-4">
       @for (team of vm.teams(); track $index; let i = $index) {
         <ui-card [accentColor]="store.teamColors()[i]">
           <div card-header class="flex items-center gap-3">
@@ -54,7 +54,7 @@
       data-hint
       class="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-xs"
     >
-      <span [class]="iconTile + ' !size-9 !text-lg'"><ui-icon name="info-circle" /></span>
+      <ui-icon-tile name="info-circle" size="sm" />
       <p class="min-w-0 flex-1 text-sm text-ink-muted">
         <strong class="font-bold text-ink">{{ t().result.hintTitle }}</strong>
         {{ vm.manual() ? t().result.manualHint : t().result.swapHint }}
@@ -70,7 +70,8 @@
         @if (vm.manual()) {          <!-- Players without a team -->
           <section
             data-pool
-            [class]="poolClass()"
+            class="rounded-2xl border border-line bg-surface shadow-xs space-y-4 border-2 border-dashed p-4 transition-colors sm:p-5"
+            [class]="poolState()"
             (dragover)="dragOver($event, vm.poolTarget)"
             (dragleave)="dragLeave($event, vm.poolTarget)"
             (drop)="drop($event, vm.poolTarget)"
@@ -98,12 +99,12 @@
               <ul class="space-y-2">
                 @for (player of vm.pool(); track player.id; let n = $index) {
                   <li>
-                    <div [class]="tileClass(player.id)">
+                    <div class="flex min-h-14 items-center gap-1 rounded-xl border pr-2 transition-all duration-150" [class]="tileState(player.id)">
                       <button
                         type="button"
                         draggable="true"
                         [attr.data-player]="player.id"
-                        [class]="selectClass"
+                        class="flex min-w-0 flex-1 select-none items-center gap-3 rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                         [attr.aria-pressed]="vm.selected() === player.id"
                         (click)="vm.tap(player.id)"
                         (keydown.escape)="vm.clearSelection()"
@@ -149,7 +150,7 @@
             <button
               type="button"
               data-pool-target
-              [class]="poolTargetClass()"
+              class="flex min-h-11 w-full select-none items-center justify-center rounded-xl border border-dashed border-ink/25 px-3 text-center text-sm text-ink-muted transition-colors enabled:hover:bg-ink/5 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               [disabled]="!vm.canSendToPool()"
               (click)="vm.sendToPool()"
             >
@@ -158,7 +159,7 @@
           </section>
         }
 
-        <section data-tools [class]="panel + ' space-y-3 p-4 sm:p-5'">
+        <section data-tools class="rounded-2xl border border-line bg-surface shadow-xs space-y-3 p-4 sm:p-5">
           <h3 class="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
             {{ t().result.toolsTitle }}
           </h3>
@@ -201,7 +202,7 @@
       </div>
 
       <!-- The teams -->
-      <div data-teams [class]="teamsClass()">
+      <div data-teams class="grid grid-cols-1 gap-5 lg:col-span-8 lg:col-start-5 lg:row-span-2 lg:row-start-1">
         @for (team of vm.teams(); track $index; let i = $index) {
           <ui-card [accentColor]="store.teamColors()[i]">
             <div card-header class="flex items-center gap-3">
@@ -231,12 +232,12 @@
             <ol class="grid gap-2">
               @for (player of team; track player.id; let n = $index) {
                 <li>
-                  <div [class]="tileClass(player.id)">
+                  <div class="flex min-h-14 items-center gap-1 rounded-xl border pr-2 transition-all duration-150" [class]="tileState(player.id)">
                     <button
                       type="button"
                       draggable="true"
                       [attr.data-player]="player.id"
-                      [class]="selectClass"
+                      class="flex min-w-0 flex-1 select-none items-center gap-3 rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       [attr.aria-pressed]="vm.selected() === player.id"
                       (click)="vm.tap(player.id)"
                       (keydown.escape)="vm.clearSelection()"
@@ -278,7 +279,8 @@
                     <button
                       type="button"
                       data-free-slot
-                      [class]="slotClass(i)"
+                      class="flex min-h-14 w-full select-none items-center gap-3 rounded-xl border border-dashed px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      [class]="slotState(i)"
                       [attr.aria-label]="vm.slotLabel(i)"
                       (click)="vm.tapSlot(i)"
                       (dragover)="dragOver($event, vm.teamTarget(i))"

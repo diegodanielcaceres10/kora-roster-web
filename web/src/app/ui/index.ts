@@ -3,6 +3,7 @@ export { UiButton, type ButtonSize, type ButtonVariant } from './button/button';
 export { UiButtonLink } from './button-link/button-link';
 export { UiCard, type CardAccent } from './card/card';
 export { UiIcon } from './icon/icon';
+export { UiIconTile, type IconTileSize } from './icon-tile/icon-tile';
 export type { IconName } from './icon/icons';
 export { UiIconButton, type IconButtonVariant } from './icon-button/icon-button';
 export { UiKbd } from './kbd/kbd';

@@ -103,10 +103,6 @@ export class PreviewStep {
     countStatus(this.t().preview.status, this.store.playerCount(), this.store.teamCount()),
   );
 
-  protected readonly statusClass = computed(() =>
-    this.store.canDraw() ? 'text-alternative' : 'text-red-700',
-  );
-
   protected chooseTeams(value: string): void {
     this.lock.set(null);
     this.store.setTeamCount(Number(value));
