@@ -4,8 +4,8 @@ import { StoryInput } from '../../../core/story-layout';
 import { I18n } from '../../../i18n/i18n';
 import { StoryImagePreview } from '../../../image/story-image-preview/story-image-preview';
 import { buildStoryInput } from '../../../image/story-input';
-import { Entitlements, LockReason } from '../../../plans/entitlements';
-import { LockNotice } from '../../../plans/lock-notice/lock-notice';
+import { Entitlements } from '../../../plans/entitlements';
+import { TeamCountPicker } from '../../../plans/team-count-picker/team-count-picker';
 import {
   colorToIcon,
   DEFAULT_PREFERENCES,
@@ -46,8 +46,8 @@ type PreviewView = 'message' | 'image';
   selector: 'app-preferences-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    LockNotice,
     StoryImagePreview,
+    TeamCountPicker,
     UiBadge,
     UiButton,
     UiCard,
@@ -75,16 +75,7 @@ export class PreferencesEditor {
   protected readonly hasChanges = computed(
     () => !samePreferences(this.draft(), this.preferences.active() ?? DEFAULT_PREFERENCES),
   );
-  protected readonly lock = signal<{ reason: LockReason; message: string } | null>(null);
 
-  protected readonly teamCountOptions = computed<SegmentedOption[]>(() =>
-    this.entitlements.teamCountChoices().map(({ count, lock }) => ({
-      value: String(count),
-      label: String(count),
-      ...(lock && { locked: lock }),
-    })),
-  );
-  protected readonly teamCountValue = computed(() => String(this.draft().teamCount));
   protected readonly visibleTeams = computed(() => this.draft().teams);
   protected readonly teamsPremiumMessage = computed(() => this.i18n.t().tool.preview.teamsPremium);
 
@@ -166,19 +157,8 @@ export class PreferencesEditor {
     return this.i18n.t().tool.teamTitle(index + 1);
   }
 
-  protected setTeamCount(value: string): void {
-    this.lock.set(null);
-    const teamCount = Number(value);
+  protected setTeamCount(teamCount: number): void {
     this.draft.update((d) => ({ ...d, teamCount }));
-  }
-
-  protected touchLocked(option: SegmentedOption): void {
-    if (!option.locked) return;
-    const { teamsSignIn, teamsPremium } = this.i18n.t().tool.preview;
-    this.lock.set({
-      reason: option.locked,
-      message: option.locked === 'sign-in' ? teamsSignIn : teamsPremium,
-    });
   }
 
   protected setColor(index: number, color: string): void {

@@ -1,0 +1,9 @@
+<ui-segmented
+  stretch
+  [label]="label()"
+  [options]="options()"
+  [value]="selected()"
+  (valueChange)="choose($event)"
+  (lockedSelect)="touchLocked($event)"
+/>
+<app-lock-notice [reason]="lock()?.reason ?? null" [message]="lock()?.message ?? null" />

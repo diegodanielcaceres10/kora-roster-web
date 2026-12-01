@@ -20,20 +20,11 @@
           <h3 class="mr-auto font-display text-base font-black uppercase tracking-tight text-ink">{{ t().teamCount.label }}</h3>
           <ui-badge>{{ t().teamCount.default(draft().teamCount) }}</ui-badge>
         </div>
-        <div class="space-y-2">
-          <ui-segmented
-            stretch
-            [label]="t().teamCount.label"
-            [options]="teamCountOptions()"
-            [value]="teamCountValue()"
-            (valueChange)="setTeamCount($event)"
-            (lockedSelect)="touchLocked($event)"
-          />
-          <app-lock-notice
-            [reason]="lock()?.reason ?? null"
-            [message]="lock()?.message ?? null"
-          />
-        </div>
+        <app-team-count-picker
+          [label]="t().teamCount.label"
+          [value]="draft().teamCount"
+          (valueChange)="setTeamCount($event)"
+        />
       </ui-card>
 
       <ui-card data-section="identity">

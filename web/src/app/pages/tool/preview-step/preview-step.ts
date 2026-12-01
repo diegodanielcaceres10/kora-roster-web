@@ -12,9 +12,9 @@ import { teamSizesLabel } from '../../../core/draw-teams';
 import { I18n } from '../../../i18n/i18n';
 import { Entitlements, LockReason } from '../../../plans/entitlements';
 import { LockNotice } from '../../../plans/lock-notice/lock-notice';
+import { TeamCountPicker } from '../../../plans/team-count-picker/team-count-picker';
 import { FriendlyStore, Player } from '../../../state/friendly.store';
 import {
-  SegmentedOption,
   UiBadge,
   UiButton,
   UiCard,
@@ -22,7 +22,6 @@ import {
   UiIconButton,
   UiInput,
   UiListRow,
-  UiSegmented,
   UiStat,
 } from '../../../ui';
 import { countStatus } from '../count-status';
@@ -32,6 +31,7 @@ import { countStatus } from '../count-status';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     LockNotice,
+    TeamCountPicker,
     UiBadge,
     UiButton,
     UiCard,
@@ -39,7 +39,6 @@ import { countStatus } from '../count-status';
     UiIconButton,
     UiInput,
     UiListRow,
-    UiSegmented,
     UiStat,
   ],
   templateUrl: './preview-step.html',
@@ -55,7 +54,6 @@ export class PreviewStep {
   protected readonly draftName = signal('');
   private readonly editor = viewChild(UiInput);
 
-  protected readonly lock = signal<{ reason: LockReason; message: string } | null>(null);
   protected readonly manualNotice = signal<{ reason: LockReason; message: string } | null>(null);
   protected readonly manualLocked = computed(() => this.entitlements.manualLock() !== null);
 
@@ -89,23 +87,9 @@ export class PreviewStep {
 
   protected readonly String = String;
 
-  protected readonly teamOptions = computed<SegmentedOption[]>(() =>
-    this.entitlements.teamCountChoices().map(({ count, lock }) => ({
-      value: String(count),
-      label: String(count),
-      ...(lock && { locked: lock }),
-    })),
-  );
-  protected readonly teamValue = computed(() => String(this.store.teamCount()));
-
   protected readonly status = computed(() =>
     countStatus(this.t().preview.status, this.store.playerCount(), this.store.teamCount()),
   );
-
-  protected chooseTeams(value: string): void {
-    this.lock.set(null);
-    this.store.setTeamCount(Number(value));
-  }
 
   // Goes to the teams without drawing them, to build them by hand. Without an account it
   // explains why it does not.
@@ -117,15 +101,6 @@ export class PreviewStep {
     }
     this.manualNotice.set(null);
     this.store.startManual();
-  }
-
-  protected touchLocked(option: SegmentedOption): void {
-    if (!option.locked) return;
-    const { teamsSignIn, teamsPremium } = this.t().preview;
-    this.lock.set({
-      reason: option.locked,
-      message: option.locked === 'sign-in' ? teamsSignIn : teamsPremium,
-    });
   }
 
   protected startEdit(player: Player): void {

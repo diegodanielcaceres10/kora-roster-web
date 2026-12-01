@@ -286,9 +286,11 @@ Do these by extending the catalog, not by copying:
 Not components, but just as easy to duplicate by accident:
 
 - `plans/`: `Entitlements` is the one place that knows what each plan can do (`plan()`,
-  `maxTeams()`, `teamsLock(count)`, `storyImageLock()`; a lock is `'sign-in'`, `'premium'` or
-  `null`). Never compare plans in a screen. `LockNotice` shows why a locked control is closed,
-  with a link to sign in when an account is what is missing.
+  `maxTeams()`, `teamsLock(count)`, `teamCountChoices()`, `storyImageLock()`; a lock is
+  `'sign-in'`, `'premium'` or `null`). Never compare plans in a screen. `LockNotice` shows why a
+  locked control is closed, with a link to sign in when an account is what is missing.
+  `TeamCountPicker` is the choice of how many teams, with its locks and their explanation: use
+  it instead of building those options again (`label` and `value` in, `valueChange` out).
 - `core/story-layout/`, `core/contrast.ts` and `image/`: the story image. `layoutStory` works out
   where everything goes on a 1080 by 1920 page (pure, it needs no browser, and the text measure is
   given to it); `readableTextColor` gives white or near black for a background; `createStoryBlob`

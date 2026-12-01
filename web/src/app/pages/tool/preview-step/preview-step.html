@@ -98,17 +98,10 @@
           >
             {{ t().preview.teamsLabel }}
           </span>
-          <ui-segmented
-            stretch
+          <app-team-count-picker
             [label]="t().preview.teamsLabel"
-            [options]="teamOptions()"
-            [value]="teamValue()"
-            (valueChange)="chooseTeams($event)"
-            (lockedSelect)="touchLocked($event)"
-          />
-          <app-lock-notice
-            [reason]="lock()?.reason ?? null"
-            [message]="lock()?.message ?? null"
+            [value]="store.teamCount()"
+            (valueChange)="store.setTeamCount($event)"
           />
         </div>
 
