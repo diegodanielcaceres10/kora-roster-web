@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Auth } from '../auth/auth';
-import { makeCredential, provideFakeGoogle } from '../auth/testing';
+import { makeCredential, provideFakeGoogle } from '../auth/google/testing';
 import { DEFAULT_PREFERENCES, Preferences } from './preferences';
 import { UserPreferences } from './user-preferences';
 import { TEST_PREFERENCES } from './testing';

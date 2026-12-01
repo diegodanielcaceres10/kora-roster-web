@@ -1,7 +1,7 @@
 import { computed } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Auth } from '../auth/auth';
-import { makeCredential, provideFakeGoogle } from '../auth/testing';
+import { makeCredential, provideFakeGoogle } from '../auth/google/testing';
 import { MAX_TEAMS, MIN_TEAMS } from '../core/draw-teams';
 import { Entitlements } from './entitlements';
 

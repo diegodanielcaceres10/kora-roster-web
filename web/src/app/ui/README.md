@@ -301,14 +301,16 @@ Not components, but just as easy to duplicate by accident:
 - `core/`: `parsePastedNames` (cleans a pasted list), `drawTeams` and `checkPlayerCount`
   (2 to 4 teams in use, 5 to 11 players on each, all the same size; `playerRange(teams)` gives the
   limits), `formatTeamsForWhatsApp` and `DEFAULT_TEAM_ICONS`.
-- `i18n/`: the `I18n` service (`lang()`, `t()`), the dictionaries (`en.ts` defines the type,
-  `es.ts` and `pt.ts` must match), `PageMeta` (title, description, canonical and hreflang),
+- `i18n/`: the `I18n` service (`lang()`, `t()`), the dictionaries in `i18n/dictionaries/` (`en.ts`
+  defines the `Dictionary` type, `es.ts` and `pt.ts` must match; import from the folder, not from
+  the language files), `PageMeta` (title, description, canonical and hreflang),
   `SITE_URL`, `LanguageMenu` (the globe button in the header) and `switchLanguageUrl`.
 - `theme/`: `Theme` (`mode()`, `set()`, `toggle()`; saves the choice and puts the `dark` class on
   `<html>`) and `ThemeToggle`, the moon and sun button of the header.
 - `auth/`: `Auth` (`user()`, `enabled`, `renderButton`, `signOut`) knows who signed in with
   Google; `GOOGLE_CLIENT_ID` turns sign in on (empty means off); `UserAvatar` shows a person's
-  photo or initial. Talk to Google only through `Auth`, never directly.
+  photo or initial. Talk to Google only through `Auth`, never directly: the details of Google
+  (client id, credential, the Google script and its test doubles) are in `auth/google/`.
 - `platform/`: `browserStorage` reads the page storage safely (`Auth`, `Theme` and
   `UserPreferences` use it).
 - `environments/` (next to `app/`): the settings that change per environment, `googleClientId` and

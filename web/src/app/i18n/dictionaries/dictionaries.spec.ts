@@ -1,6 +1,6 @@
-import { parsePastedNames } from '../core/parse-players';
-import { DICTIONARIES } from './dictionaries';
-import { SUPPORTED_LANGS } from './languages';
+import { parsePastedNames } from '../../core/parse-players';
+import { DICTIONARIES } from './index';
+import { SUPPORTED_LANGS } from '../languages';
 
 type Fn = (...args: never[]) => string;
 

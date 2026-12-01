@@ -1,13 +1,13 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { GOOGLE_IDENTITY } from '../../auth/google-identity';
-import { GOOGLE_CLIENT_ID } from '../../auth/config';
+import { GOOGLE_IDENTITY } from '../../auth/google/google-identity';
+import { GOOGLE_CLIENT_ID } from '../../auth/google/config';
 import {
   FakeGoogleIdentity,
   makeCredential,
   provideFakeGoogle,
   TEST_CLIENT_ID,
-} from '../../auth/testing';
+} from '../../auth/google/testing';
 import { DICTIONARIES } from '../../i18n/dictionaries';
 import { I18n } from '../../i18n/i18n';
 import { Account } from './account';

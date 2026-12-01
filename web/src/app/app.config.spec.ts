@@ -1,6 +1,6 @@
 import { environment } from '../environments/environment';
 import { appConfig } from './app.config';
-import { GOOGLE_CLIENT_ID } from './auth/config';
+import { GOOGLE_CLIENT_ID } from './auth/google/config';
 import { SITE_URL } from './i18n/site';
 
 interface ValueProvider {

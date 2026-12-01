@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { makeCredential, provideFakeGoogle } from './auth/testing';
+import { makeCredential, provideFakeGoogle } from './auth/google/testing';
 import { DICTIONARIES } from './i18n/dictionaries';
 import { I18n } from './i18n/i18n';
 import { saveSession, TEST_PREFERENCES } from './preferences/testing';

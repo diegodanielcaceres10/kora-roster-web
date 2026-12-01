@@ -1,9 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, signal } from '@angular/core';
 import { I18n } from '../i18n/i18n';
-import { GOOGLE_CLIENT_ID } from './config';
-import { AuthUser, claimsToUser, decodeCredential } from './credential';
-import { GOOGLE_IDENTITY } from './google-identity';
+import { GOOGLE_CLIENT_ID } from './google/config';
+import { AuthUser, claimsToUser, decodeCredential } from './google/credential';
+import { GOOGLE_IDENTITY } from './google/google-identity';
 import { browserStorage } from '../platform/browser-storage';
 
 const SESSION_KEY = 'kora:session';

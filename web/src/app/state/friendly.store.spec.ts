@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Auth } from '../auth/auth';
-import { makeCredential, provideFakeGoogle } from '../auth/testing';
+import { makeCredential, provideFakeGoogle } from '../auth/google/testing';
 import { drawTeams } from '../core/draw-teams';
 import { DEFAULT_TEAM_ICONS } from '../core/format-teams';
 import { I18n } from '../i18n/i18n';

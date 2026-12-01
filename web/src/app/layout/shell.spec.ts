@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideFakeGoogle } from '../auth/testing';
+import { provideFakeGoogle } from '../auth/google/testing';
 import { DICTIONARIES } from '../i18n/dictionaries';
 import { I18n } from '../i18n/i18n';
 import { Shell } from './shell';

@@ -1,5 +1,5 @@
 import { checkPlayerCount, playerRange } from '../../core/draw-teams';
-import type { Dictionary } from '../../i18n/en';
+import type { Dictionary } from '../../i18n/dictionaries';
 
 // What a list of players needs, or that it is ready, to be drawn into the given number of teams.
 export function countStatus(

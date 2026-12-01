@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
 import { Environment } from '../environments/environment.model';
-import { GOOGLE_CLIENT_ID } from './auth/config';
+import { GOOGLE_CLIENT_ID } from './auth/google/config';
 import { SITE_URL } from './i18n/site';
 
 // Hands the settings of the environment being built to the parts of the app that need them.

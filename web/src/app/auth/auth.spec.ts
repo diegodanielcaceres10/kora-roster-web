@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { I18n } from '../i18n/i18n';
 import { Auth } from './auth';
-import { GOOGLE_CLIENT_ID } from './config';
-import { makeCredential, provideFakeGoogle } from './testing';
+import { GOOGLE_CLIENT_ID } from './google/config';
+import { makeCredential, provideFakeGoogle } from './google/testing';
 
 const SESSION_KEY = 'kora:session';
 const SAVED = {

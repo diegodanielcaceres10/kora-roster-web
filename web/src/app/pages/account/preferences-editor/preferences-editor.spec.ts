@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideFakeGoogle } from '../../../auth/testing';
+import { provideFakeGoogle } from '../../../auth/google/testing';
 import { DICTIONARIES } from '../../../i18n/dictionaries';
 import { I18n } from '../../../i18n/i18n';
 import { STORY_BLOB } from '../../../image/story-image';

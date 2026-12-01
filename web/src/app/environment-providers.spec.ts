@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Auth } from './auth/auth';
-import { GOOGLE_CLIENT_ID } from './auth/config';
+import { GOOGLE_CLIENT_ID } from './auth/google/config';
 import { provideEnvironment } from './environment-providers';
 import { I18n } from './i18n/i18n';
 import { PageMeta } from './i18n/page-meta';
