@@ -13,6 +13,7 @@ import { Auth } from '../../auth/auth';
 import { UserAvatar } from '../../auth/user-avatar/user-avatar';
 import { I18n } from '../../i18n/i18n';
 import { PageMeta } from '../../i18n/page-meta';
+import { Entitlements } from '../../plans/entitlements';
 import { UiButton, UiIcon } from '../../ui';
 import { PreferencesEditor } from './preferences-editor/preferences-editor';
 
@@ -25,8 +26,18 @@ import { PreferencesEditor } from './preferences-editor/preferences-editor';
 export class Account {
   protected readonly auth = inject(Auth);
   private readonly i18n = inject(I18n);
+  private readonly entitlements = inject(Entitlements);
 
   protected readonly t = computed(() => this.i18n.t().account);
+  // The plan of the account, and the day it lasts until when it is Pro with an end.
+  protected readonly plan = computed(() => {
+    const t = this.t();
+    if (this.entitlements.plan() !== 'pro') return t.planFree;
+    const until = this.entitlements.planExpiresAt();
+    if (!until) return t.planPro;
+    const day = new Intl.DateTimeFormat(this.i18n.lang(), { dateStyle: 'medium' }).format(until);
+    return `${t.planPro} · ${t.planUntil(day)}`;
+  });
   private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
   private readonly scriptFailed = signal(false);
 

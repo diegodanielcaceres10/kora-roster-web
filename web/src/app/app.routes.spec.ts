@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { makeCredential, provideFakeGoogle } from './auth/google/testing';
+import { makeCredential, provideFakeGoogle, settled } from './auth/google/testing';
 import { DICTIONARIES } from './i18n/dictionaries';
 import { I18n } from './i18n/i18n';
 import { saveSession, TEST_PREFERENCES } from './preferences/testing';
@@ -182,12 +182,12 @@ describe('app routes', () => {
 
   describe('the account', () => {
     const pickAccount = async (
-      fake: { pick(credential: string): void },
+      fake: { pick(credential: string): Promise<void> },
       harness: { fixture: { whenStable(): Promise<unknown>; detectChanges(): void } },
     ) => {
       harness.fixture.detectChanges();
       await harness.fixture.whenStable();
-      fake.pick(makeCredential());
+      await fake.pick(makeCredential());
       harness.fixture.detectChanges();
       await harness.fixture.whenStable();
       harness.fixture.detectChanges();
@@ -228,7 +228,10 @@ describe('app routes', () => {
 
       TestBed.resetTestingModule();
       const second = provideFakeGoogle();
-      const { root } = await open('/es/account', second.providers);
+      second.backend.session = first.backend.session;
+      const { harness, root } = await open('/es/account', second.providers);
+      await settled();
+      harness.fixture.detectChanges();
       expect(root.querySelector('main')?.textContent).toContain('diego@example.com');
       expect(second.fake.hosts).toHaveLength(0);
     });
@@ -274,7 +277,7 @@ describe('app routes', () => {
       const opened = await open('/es/account', first.providers);
       opened.harness.fixture.detectChanges();
       await opened.harness.fixture.whenStable();
-      first.fake.pick(makeCredential());
+      await first.fake.pick(makeCredential());
       opened.harness.fixture.detectChanges();
       await opened.harness.fixture.whenStable();
       opened.harness.fixture.detectChanges();
@@ -295,7 +298,10 @@ describe('app routes', () => {
 
       TestBed.resetTestingModule();
       const second = provideFakeGoogle();
-      const { root } = await open('/es/account', second.providers);
+      second.backend.session = first.backend.session;
+      const { harness, root } = await open('/es/account', second.providers);
+      await settled();
+      harness.fixture.detectChanges();
       const again = Array.from(root.querySelectorAll('label')).find(
         (l) => l.textContent?.trim() === DICTIONARIES.es.preferences.template.header,
       ) as HTMLLabelElement;

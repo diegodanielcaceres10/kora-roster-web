@@ -25,9 +25,24 @@ describe.each(FILES)('%s', (file) => {
     expect(setting(source, 'siteUrl')).toMatch(/^(https?:\/\/[^/\s]+)?$/);
   });
 
+  it('has a Supabase address that is empty or the https address of a project', () => {
+    expect(setting(source, 'supabaseUrl')).toMatch(/^(https:\/\/[a-z0-9-]+\.supabase\.co)?$/);
+  });
+
+  it('has a Supabase key that is empty or a public one, never a secret', () => {
+    const key = setting(source, 'supabaseAnonKey') ?? '';
+    expect(key).toMatch(/^([A-Za-z0-9._-]+)?$/);
+    expect(key.startsWith('sb_secret_')).toBe(false);
+    const parts = key.split('.');
+    if (parts.length === 3) {
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      expect(payload.role).not.toBe('service_role');
+    }
+  });
+
   it('holds only the known settings, so nothing sensitive slips in', () => {
     const keys = [...withoutComments(source).matchAll(/^\s+(\w+):/gm)].map((match) => match[1]);
-    expect(keys.sort()).toEqual(['googleClientId', 'siteUrl']);
+    expect(keys.sort()).toEqual(['googleClientId', 'siteUrl', 'supabaseAnonKey', 'supabaseUrl']);
   });
 });
 

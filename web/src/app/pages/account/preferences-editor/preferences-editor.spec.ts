@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Auth } from '../../../auth/auth';
 import { provideFakeGoogle } from '../../../auth/google/testing';
 import { DICTIONARIES } from '../../../i18n/dictionaries';
 import { I18n } from '../../../i18n/i18n';
@@ -6,7 +7,7 @@ import { STORY_BLOB } from '../../../image/story-image';
 import type { StoryInput } from '../../../core/story-layout';
 import { DEFAULT_PREFERENCES, Preferences } from '../../../preferences/preferences';
 import { UserPreferences } from '../../../preferences/user-preferences';
-import { TEST_PREFERENCES } from '../../../preferences/testing';
+import { signedInAuth, TEST_PREFERENCES } from '../../../preferences/testing';
 import { Theme } from '../../../theme/theme';
 import { Toast } from '../../../ui';
 import { PreferencesEditor } from './preferences-editor';
@@ -29,9 +30,12 @@ function setup(saved?: Preferences) {
     Promise.resolve(new Blob(['png'], { type: 'image/png' })),
   );
   TestBed.configureTestingModule({
-    providers: [...provideFakeGoogle().providers, { provide: STORY_BLOB, useValue: create }],
+    providers: [
+      ...provideFakeGoogle().providers,
+      { provide: Auth, useValue: signedInAuth(USER) },
+      { provide: STORY_BLOB, useValue: create },
+    ],
   });
-  localStorage.setItem('kora:session', JSON.stringify(USER));
   if (saved) localStorage.setItem(KEY, JSON.stringify({ version: 2, preferences: saved }));
   TestBed.inject(I18n).setLang('es');
 
@@ -717,14 +721,18 @@ describe('PreferencesEditor', () => {
       const ctx = setup();
       expect(fieldsets(ctx)).toBe(6);
       const sets = Array.from(ctx.el.querySelectorAll('fieldset'));
-      expect(sets.slice(0, 4).every((fs) => fs.querySelector('input[type="color"]') !== null)).toBe(true);
+      expect(sets.slice(0, 4).every((fs) => fs.querySelector('input[type="color"]') !== null)).toBe(
+        true,
+      );
       expect(
-        sets.slice(4, 6).every(
-          (fs) =>
-            fs.querySelector('input[type="color"]') === null &&
-            fs.querySelector('ui-icon[data-icon="lock"]') !== null &&
-            fs.textContent?.includes(T.tool.preview.teamsPremium),
-        ),
+        sets
+          .slice(4, 6)
+          .every(
+            (fs) =>
+              fs.querySelector('input[type="color"]') === null &&
+              fs.querySelector('ui-icon[data-icon="lock"]') !== null &&
+              fs.textContent?.includes(T.tool.preview.teamsPremium),
+          ),
       ).toBe(true);
     });
 

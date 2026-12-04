@@ -14,9 +14,9 @@ function installGoogle() {
 const loaded = (script: HTMLScriptElement) => script.dispatchEvent(new Event('load'));
 const failed = (script: HTMLScriptElement) => script.dispatchEvent(new Event('error'));
 
-function draw(client: GisClient, onCredential = vi.fn(), locale = 'es') {
+function draw(client: GisClient, onCredential = vi.fn(), locale = 'es', nonce = 'hashed-nonce') {
   const host = document.createElement('div');
-  const done = client.renderButton(host, { clientId: 'client-1', locale, onCredential });
+  const done = client.renderButton(host, { clientId: 'client-1', locale, nonce, onCredential });
   return { host, done, onCredential };
 }
 
@@ -65,6 +65,18 @@ describe('GisClient', () => {
     callback({ credential: 'the.jwt.token' });
     expect(second.onCredential).toHaveBeenCalledWith('the.jwt.token');
     expect(first.onCredential).not.toHaveBeenCalled();
+  });
+
+  it('hands Google the nonce it is given when it starts', async () => {
+    const google = installGoogle();
+    const client = TestBed.inject(GisClient);
+    const { done } = draw(client, vi.fn(), 'es', 'the-hashed-nonce');
+    loaded(scripts()[0]);
+    await done;
+    expect(google.initialize.mock.calls[0][0]).toMatchObject({
+      client_id: 'client-1',
+      nonce: 'the-hashed-nonce',
+    });
   });
 
   it('fails when the script cannot be loaded, and a later attempt tries again', async () => {

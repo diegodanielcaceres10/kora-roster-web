@@ -411,7 +411,7 @@ describe('FriendlyStore', () => {
       store.setRawText(list(12));
       store.continueToPreview();
       await auth.renderButton(document.createElement('div'));
-      fake.pick(makeCredential());
+      await fake.pick(makeCredential());
       TestBed.tick();
       expect(auth.user()).not.toBeNull();
       expect(store.step()).toBe('preview');

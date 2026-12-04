@@ -8,7 +8,12 @@ import { Environment } from './environment.model';
 export const environment: Environment = {
   // OAuth client id from Google Cloud Console, like '1234-abc.apps.googleusercontent.com'.
   // Its authorized origins must include http://localhost:4004. Empty keeps sign in off.
-  googleClientId: '715944364484-ss23g6uaeqkvm06efffhvq88go0ldtpr.apps.googleusercontent.com',
+  googleClientId: '715944364484-sfcj050bicla7pkkitoi3bo6cugj1pck.apps.googleusercontent.com',
   // Leave empty locally: the canonical and hreflang links only make sense on the real site.
   siteUrl: '',
+  // Address of the Supabase project, like 'https://abcd.supabase.co'. Empty keeps sign in off.
+  supabaseUrl: 'https://jscphppeewwdbwnpjznk.supabase.co',
+  // Public (anon or publishable) key of the Supabase project. Empty keeps sign in off. Never
+  // put the service_role or secret key here.
+  supabaseAnonKey: 'sb_publishable_HIvKpoaFYFSGo_v5QO2d9A_OU9v67Tl',
 };

@@ -34,6 +34,10 @@ export const en = {
     signOut: 'Sign out',
     nameLabel: 'Name',
     emailLabel: 'Email',
+    planLabel: 'Plan',
+    planFree: 'Free',
+    planPro: 'Pro',
+    planUntil: (date: string) => `until ${date}`,
   },
   locks: {
     signInLink: 'Sign in',

@@ -3,51 +3,79 @@ import { TestBed } from '@angular/core/testing';
 import { GOOGLE_IDENTITY } from '../../auth/google/google-identity';
 import { GOOGLE_CLIENT_ID } from '../../auth/google/config';
 import {
+  FakeAuthBackend,
   FakeGoogleIdentity,
   makeCredential,
   provideFakeGoogle,
+  settled,
   TEST_CLIENT_ID,
+  TEST_USER,
 } from '../../auth/google/testing';
+import { AuthUser } from '../../auth/auth-user';
+import { PLAN_GATEWAY, PlanInfo } from '../../plans/plan-gateway';
+import { FakePlanGateway, PRO_PLAN } from '../../plans/testing';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../../supabase/config';
+import { SupabaseConnection } from '../../supabase/supabase-connection';
 import { DICTIONARIES } from '../../i18n/dictionaries';
 import { I18n } from '../../i18n/i18n';
 import { Account } from './account';
 
 const T = DICTIONARIES.es.account;
-const SESSION_KEY = 'kora:session';
-const SAVED = {
-  id: '1122334455',
-  name: 'Diego Daniel Caceres',
-  email: 'diego@example.com',
-  picture: 'https://lh3.googleusercontent.com/a/photo=s96-c',
-};
+const SAVED: AuthUser = TEST_USER;
 
-async function setup(options: { enabled?: boolean; renderFailure?: Error } = {}) {
+async function setup(
+  options: {
+    enabled?: boolean;
+    renderFailure?: Error;
+    session?: AuthUser;
+    plan?: PlanInfo;
+    holdRestore?: boolean;
+  } = {},
+) {
   let fake: FakeGoogleIdentity;
+  let backend = new FakeAuthBackend();
+  const plans = new FakePlanGateway();
+  let release = () => undefined as void;
   if (options.enabled === false) {
     fake = new FakeGoogleIdentity();
     TestBed.configureTestingModule({ providers: [{ provide: GOOGLE_IDENTITY, useValue: fake }] });
   } else {
     const google = provideFakeGoogle();
     fake = google.fake;
-    TestBed.configureTestingModule({ providers: google.providers });
+    backend = google.backend;
+    backend.session = options.session ?? null;
+    if (options.holdRestore) {
+      backend.restoreGate = new Promise<void>((resolve) => (release = resolve));
+    }
+    TestBed.configureTestingModule({
+      providers: [...google.providers, { provide: PLAN_GATEWAY, useValue: plans }],
+    });
   }
   fake.renderFailure = options.renderFailure ?? null;
   TestBed.inject(I18n).setLang('es');
 
   const fixture = TestBed.createComponent(Account);
+  await settled();
   const settle = async () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
   };
-  await settle();
+  // The app is not stable while a held restore is pending, so there is nothing to wait for.
+  if (options.holdRestore) fixture.detectChanges();
+  else await settle();
+  if (options.plan) {
+    plans.loads[0]?.resolve(options.plan);
+    await settled();
+    await settle();
+  }
   const el = fixture.nativeElement as HTMLElement;
   const host = () => el.querySelector('[data-google-button]');
   const signOutButton = () =>
     Array.from(el.querySelectorAll('ui-button button')).find(
       (b) => b.textContent?.trim() === T.signOut,
     ) as HTMLButtonElement | undefined;
-  return { fixture, el, fake, settle, host, signOutButton };
+  return { fixture, el, fake, backend, release: () => release(), settle, host, signOutButton };
 }
 
 describe('Account page', () => {
@@ -86,8 +114,9 @@ describe('Account page', () => {
     });
 
     it('says so when Google sends a credential that is not valid', async () => {
-      const { el, fake, settle } = await setup();
-      fake.pick('garbage');
+      const { el, fake, backend, settle } = await setup();
+      backend.rejectNext = true;
+      await fake.pick('garbage');
       await settle();
       expect(el.querySelector('[role="alert"]')?.textContent).toContain(T.invalidToken);
       expect(el.textContent).toContain(T.signInPrompt);
@@ -102,7 +131,7 @@ describe('Account page', () => {
   describe('signing in', () => {
     it('shows the Google data of the person and hides the invitation', async () => {
       const { el, fake, settle, host } = await setup();
-      fake.pick(makeCredential());
+      await fake.pick(makeCredential());
       await settle();
       const text = el.textContent as string;
       expect(text).toContain(T.nameLabel);
@@ -115,25 +144,83 @@ describe('Account page', () => {
     });
 
     it('shows the initial of the name when Google sends no photo', async () => {
-      const { el, fake, settle } = await setup();
-      fake.pick(makeCredential({ picture: undefined }));
+      const { el, fake, backend, settle } = await setup();
+      backend.account = { ...TEST_USER, picture: '' };
+      await fake.pick(makeCredential());
       await settle();
       expect(el.querySelector('img')).toBeNull();
       expect(el.textContent).toContain('D');
     });
 
     it('shows a session that was already saved, without asking Google for a button', async () => {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(SAVED));
-      const { el, fake } = await setup();
+      const { el, fake } = await setup({ session: SAVED });
       expect(el.textContent).toContain('diego@example.com');
       expect(fake.hosts).toHaveLength(0);
+    });
+  });
+
+  describe('the plan', () => {
+    const planOf = (el: HTMLElement) => el.querySelector('[data-plan]')?.textContent ?? '';
+    const day = (date: Date) => new Intl.DateTimeFormat('es', { dateStyle: 'medium' }).format(date);
+
+    it('is Free for an account that has no other plan, with no date', async () => {
+      const { el } = await setup({ session: SAVED });
+      expect(planOf(el)).toContain(T.planLabel);
+      expect(planOf(el)).toContain(T.planFree);
+      expect(planOf(el)).not.toContain(T.planPro);
+      expect(planOf(el)).not.toMatch(/\d/);
+    });
+
+    it('is Pro with the date it lasts until', async () => {
+      const { el } = await setup({ session: SAVED, plan: PRO_PLAN });
+      expect(planOf(el)).toContain(T.planPro);
+      expect(planOf(el)).toContain(T.planUntil(day(PRO_PLAN.expiresAt as Date)));
+      expect(planOf(el)).not.toContain(T.planFree);
+    });
+
+    it('is Pro with no date when it does not expire', async () => {
+      const { el } = await setup({ session: SAVED, plan: { plan: 'pro', expiresAt: null } });
+      expect(planOf(el)).toContain(T.planPro);
+      expect(planOf(el)).not.toMatch(/\d/);
+    });
+
+    it('is not shown while signed out', async () => {
+      const { el } = await setup();
+      expect(el.querySelector('[data-plan]')).toBeNull();
+    });
+  });
+
+  describe('while the saved session is being restored', () => {
+    it('does not invite to sign in nor ask Google for a button, so nobody who is signed in sees them flash', async () => {
+      const { el, fake, host, release, settle } = await setup({
+        session: SAVED,
+        holdRestore: true,
+      });
+      expect(el.textContent).not.toContain(T.signInPrompt);
+      expect(host()).toBeNull();
+      expect(fake.hosts).toHaveLength(0);
+      release();
+      await settled();
+      await settle();
+      expect(el.textContent).toContain('diego@example.com');
+      expect(fake.hosts).toHaveLength(0);
+    });
+
+    it('invites to sign in once it is known that nobody is signed in', async () => {
+      const { el, fake, release, settle } = await setup({ holdRestore: true });
+      expect(el.textContent).not.toContain(T.signInPrompt);
+      release();
+      await settled();
+      await settle();
+      expect(el.textContent).toContain(T.signInPrompt);
+      expect(fake.hosts).toHaveLength(1);
     });
   });
 
   describe('signing out', () => {
     it('goes back to the invitation and has Google draw its button again', async () => {
       const { el, fake, settle, signOutButton } = await setup();
-      fake.pick(makeCredential());
+      await fake.pick(makeCredential());
       await settle();
       (signOutButton() as HTMLButtonElement).click();
       await settle();
@@ -165,7 +252,7 @@ describe('Account page', () => {
 
     it('are offered once the person signs in, and go away when they sign out', async () => {
       const { el, fake, settle, signOutButton } = await setup();
-      fake.pick(makeCredential());
+      await fake.pick(makeCredential());
       await settle();
       expect(el.querySelector('app-preferences-editor')).not.toBeNull();
       (signOutButton() as HTMLButtonElement).click();
@@ -174,8 +261,7 @@ describe('Account page', () => {
     });
 
     it('are offered right away to a session that was already saved', async () => {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(SAVED));
-      const { el } = await setup();
+      const { el } = await setup({ session: SAVED });
       expect(el.querySelector('app-preferences-editor')).not.toBeNull();
     });
   });
@@ -187,6 +273,9 @@ describe('Account page', () => {
       TestBed.configureTestingModule({
         providers: [
           { provide: GOOGLE_CLIENT_ID, useValue: TEST_CLIENT_ID },
+          { provide: SUPABASE_URL, useValue: 'https://test.supabase.co' },
+          { provide: SUPABASE_ANON_KEY, useValue: 'test-anon-key' },
+          { provide: SupabaseConnection, useValue: { client: async () => null } },
           { provide: PLATFORM_ID, useValue: platform },
         ],
       });
@@ -217,8 +306,7 @@ describe('Account page', () => {
     });
 
     it('is not shown to somebody who is signed in either: the page goes from the profile to the preferences', async () => {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(SAVED));
-      const { el } = await setup();
+      const { el } = await setup({ session: SAVED });
       expect(el.querySelector('app-premium-card')).toBeNull();
       expect(el.textContent).not.toContain('Lo que viene con Premium');
       const profile = el.querySelector('[data-profile]') as HTMLElement;
@@ -229,8 +317,7 @@ describe('Account page', () => {
     });
 
     it('has nothing about what comes with Premium, in any language', async () => {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(SAVED));
-      const { el, settle } = await setup();
+      const { el, settle } = await setup({ session: SAVED });
       for (const lang of ['en', 'es', 'pt'] as const) {
         TestBed.inject(I18n).setLang(lang);
         await settle();
@@ -256,7 +343,7 @@ describe('Account page', () => {
   describe('the profile card', () => {
     it('shows the email with the at sign, and a dot that says the session is open', async () => {
       const { el, fake, settle } = await setup();
-      fake.pick(makeCredential());
+      await fake.pick(makeCredential());
       await settle();
       const card = el.querySelector('[data-profile]') as HTMLElement;
       expect(card.querySelector('ui-icon[data-icon="at"]')).not.toBeNull();
@@ -266,7 +353,7 @@ describe('Account page', () => {
 
     it('keeps the name as the heading of the card, and the labels for assistive technology', async () => {
       const { el, fake, settle } = await setup();
-      fake.pick(makeCredential());
+      await fake.pick(makeCredential());
       await settle();
       const card = el.querySelector('[data-profile]') as HTMLElement;
       expect(card.querySelector('h2')?.textContent?.trim()).toBe('Diego Daniel Caceres');

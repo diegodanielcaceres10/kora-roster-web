@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Auth } from '../auth/auth';
-import { makeCredential, provideFakeGoogle } from '../auth/google/testing';
+import { AuthUser } from '../auth/auth-user';
+import { makeCredential, provideFakeGoogle, settled, TEST_USER } from '../auth/google/testing';
 import { DEFAULT_PREFERENCES, Preferences } from './preferences';
 import { UserPreferences } from './user-preferences';
 import { TEST_PREFERENCES } from './testing';
@@ -15,14 +16,19 @@ const theirs: Preferences = { ...DEFAULT_PREFERENCES, header: 'Otro', numbering:
 const stored = (preferences: unknown, version: unknown = 2) =>
   JSON.stringify({ version, preferences });
 
-async function setup() {
+async function setup(session: AuthUser | null = null) {
   const google = provideFakeGoogle();
+  google.backend.session = session;
   TestBed.configureTestingModule({ providers: google.providers });
   const auth = TestBed.inject(Auth);
   const service = TestBed.inject(UserPreferences);
   await auth.renderButton(document.createElement('div'));
-  const signIn = (sub = ME) => google.fake.pick(makeCredential({ sub }));
-  return { auth, service, signIn };
+  await settled();
+  const signIn = (sub = ME) => {
+    google.backend.account = { ...TEST_USER, id: sub };
+    return google.fake.pick(makeCredential());
+  };
+  return { auth, service, signIn, backend: google.backend };
 }
 
 describe('UserPreferences', () => {
@@ -41,13 +47,13 @@ describe('UserPreferences', () => {
 
     it('someone who signs in with nothing saved gets the defaults', async () => {
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(service.active()).toEqual(DEFAULT_PREFERENCES);
     });
 
     it('goes back to nobody when they sign out', async () => {
       const { service, auth, signIn } = await setup();
-      signIn();
+      await signIn();
       await auth.signOut();
       expect(service.active()).toBeNull();
     });
@@ -57,7 +63,7 @@ describe('UserPreferences', () => {
     it('gives back what the account saved', async () => {
       localStorage.setItem(KEY(ME), stored(mine));
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(service.active()).toEqual(mine);
     });
 
@@ -65,17 +71,17 @@ describe('UserPreferences', () => {
       localStorage.setItem(KEY(ME), stored(mine));
       localStorage.setItem(KEY(OTHER), stored(theirs));
       const { service, auth, signIn } = await setup();
-      signIn(ME);
+      await signIn(ME);
       expect(service.active()).toEqual(mine);
       await auth.signOut();
-      signIn(OTHER);
+      await signIn(OTHER);
       expect(service.active()).toEqual(theirs);
     });
 
     it('repairs damaged values one by one without losing the good ones', async () => {
       localStorage.setItem(KEY(ME), stored({ numbering: 'roman', header: 'Hola', teams: 'x' }));
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(service.active()).toEqual({
         ...DEFAULT_PREFERENCES,
         header: 'Hola',
@@ -92,7 +98,7 @@ describe('UserPreferences', () => {
     ])('uses the defaults for %s', async (_label, saved) => {
       localStorage.setItem(KEY(ME), saved);
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(service.active()).toEqual(DEFAULT_PREFERENCES);
     });
 
@@ -101,7 +107,7 @@ describe('UserPreferences', () => {
       vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new DOMException('blocked', 'SecurityError');
       });
-      signIn();
+      await signIn();
       expect(service.active()).toEqual(DEFAULT_PREFERENCES);
     });
   });
@@ -109,7 +115,7 @@ describe('UserPreferences', () => {
   describe('saving', () => {
     it('writes them under the account, with a version, and uses them right away', async () => {
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       service.save(mine);
       expect(service.active()).toEqual(mine);
       expect(JSON.parse(localStorage.getItem(KEY(ME)) as string)).toEqual({
@@ -120,7 +126,7 @@ describe('UserPreferences', () => {
 
     it('cleans what it is given before keeping it', async () => {
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       service.save({ ...mine, numbering: 'roman' as never, header: 'x'.repeat(300) });
       expect(service.active()?.numbering).toBe('dot');
       expect(service.active()?.header).toBe('x'.repeat(200));
@@ -129,7 +135,7 @@ describe('UserPreferences', () => {
     it('does not touch the preferences of another account', async () => {
       localStorage.setItem(KEY(OTHER), stored(theirs));
       const { service, signIn } = await setup();
-      signIn(ME);
+      await signIn(ME);
       service.save(mine);
       expect(JSON.parse(localStorage.getItem(KEY(OTHER)) as string).preferences).toEqual(theirs);
     });
@@ -143,7 +149,7 @@ describe('UserPreferences', () => {
 
     it('still lets the person use them when the browser will not save', async () => {
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
         throw new DOMException('full', 'QuotaExceededError');
       });
@@ -153,11 +159,11 @@ describe('UserPreferences', () => {
 
     it('are still there after the page is reloaded', async () => {
       const first = await setup();
-      first.signIn();
+      await first.signIn();
       first.service.save(mine);
 
       TestBed.resetTestingModule();
-      const second = await setup();
+      const second = await setup(first.backend.session);
       expect(second.service.active()).toEqual(mine);
     });
   });
@@ -177,7 +183,7 @@ describe('UserPreferences', () => {
     it('is read without a location, as it had none, and the rest is kept', async () => {
       localStorage.setItem(KEY(ME), stored(earlier, 1));
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(service.active()?.location).toBe('');
       expect(service.active()?.header).toBe('⚽ Amistoso');
     });
@@ -185,7 +191,7 @@ describe('UserPreferences', () => {
     it('reads what it saved with a team size, and does not keep the size any more', async () => {
       localStorage.setItem(KEY(ME), stored(earlier, 1));
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(service.active()).not.toHaveProperty('playersPerTeam');
       service.save({ ...service.active()!, header: 'Otro' });
       expect(JSON.parse(localStorage.getItem(KEY(ME)) as string).preferences).not.toHaveProperty(
@@ -195,7 +201,7 @@ describe('UserPreferences', () => {
 
     it('keeps the location of the pitch when it is saved and read again', async () => {
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       service.save({
         ...TEST_PREFERENCES,
         location: 'Cancha de ejemplo, Calle Principal 123. https://maps.app.goo.gl/ejemplo',
@@ -211,14 +217,14 @@ describe('UserPreferences', () => {
     it('is read with its two teams and completed with the four that were missing', async () => {
       localStorage.setItem(KEY(ME), stored(earlier, 1));
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(service.active()).toEqual(TEST_PREFERENCES);
     });
 
     it('is written back in the new version once something is saved', async () => {
       localStorage.setItem(KEY(ME), stored(earlier, 1));
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       service.save({ ...service.active()!, teamCount: 4 });
       expect(JSON.parse(localStorage.getItem(KEY(ME)) as string).version).toBe(2);
       expect(service.active()?.teamCount).toBe(4);
@@ -227,7 +233,7 @@ describe('UserPreferences', () => {
     it('keeps every icon different after completing it', async () => {
       localStorage.setItem(KEY(ME), stored(earlier, 1));
       const { service, signIn } = await setup();
-      signIn();
+      await signIn();
       expect(new Set(service.active()?.teams.map((team) => team.icon)).size).toBe(6);
     });
   });

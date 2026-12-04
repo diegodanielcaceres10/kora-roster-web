@@ -37,6 +37,10 @@ export const pt: Dictionary = {
     signOut: 'Sair',
     nameLabel: 'Nome',
     emailLabel: 'E-mail',
+    planLabel: 'Plano',
+    planFree: 'Free',
+    planPro: 'Pro',
+    planUntil: (date: string) => `até ${date}`,
   },
   locks: {
     signInLink: 'Entrar',

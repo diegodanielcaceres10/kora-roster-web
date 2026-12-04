@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Auth } from '../auth/auth';
 import { provideFakeGoogle } from '../auth/google/testing';
+import { signedInAuth } from '../preferences/testing';
 import { DICTIONARIES } from '../i18n/dictionaries';
 import { I18n } from '../i18n/i18n';
 import { Shell } from './shell';
 
-const SESSION_KEY = 'kora-session-placeholder';
 const SAVED = {
   id: '1122334455',
   name: 'Diego Cáceres',
@@ -15,9 +16,14 @@ const SAVED = {
 
 function setup(lang: 'en' | 'es' | 'pt', options: { signIn?: boolean; session?: boolean } = {}) {
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), ...(options.signIn ? provideFakeGoogle().providers : [])],
+    providers: [
+      provideRouter([]),
+      ...(options.signIn ? provideFakeGoogle().providers : []),
+      ...(options.session
+        ? [{ provide: Auth, useValue: signedInAuth(SAVED, options.signIn === true) }]
+        : []),
+    ],
   });
-  if (options.session) localStorage.setItem('kora:session', JSON.stringify(SAVED));
   TestBed.inject(I18n).setLang(lang);
   const fixture = TestBed.createComponent(Shell);
   fixture.detectChanges();
@@ -26,7 +32,6 @@ function setup(lang: 'en' | 'es' | 'pt', options: { signIn?: boolean; session?: 
 
 describe('Shell', () => {
   afterEach(() => {
-    localStorage.removeItem(SESSION_KEY);
     localStorage.clear();
     document.documentElement.lang = 'en';
   });

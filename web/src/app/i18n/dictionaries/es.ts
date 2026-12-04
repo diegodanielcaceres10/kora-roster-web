@@ -38,6 +38,10 @@ export const es: Dictionary = {
     signOut: 'Cerrar sesión',
     nameLabel: 'Nombre',
     emailLabel: 'Correo',
+    planLabel: 'Plan',
+    planFree: 'Free',
+    planPro: 'Pro',
+    planUntil: (date: string) => `hasta el ${date}`,
   },
   locks: {
     signInLink: 'Iniciar sesión',

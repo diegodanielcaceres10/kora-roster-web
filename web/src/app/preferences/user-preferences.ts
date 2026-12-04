@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, linkedSignal } from '@angular/core';
 import { Auth } from '../auth/auth';
-import { AuthUser } from '../auth/google/credential';
+import { AuthUser } from '../auth/auth-user';
 import { browserStorage } from '../platform/browser-storage';
 import { Preferences, sanitizePreferences } from './preferences';
 

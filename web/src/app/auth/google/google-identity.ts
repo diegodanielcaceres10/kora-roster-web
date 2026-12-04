@@ -3,17 +3,23 @@ import { inject, Injectable, InjectionToken, PLATFORM_ID } from '@angular/core';
 
 // What the app needs from Google Identity Services. Everything else in the app talks to
 // this interface, so tests use a fake and a server-side check can replace it later.
+export interface GoogleButtonOptions {
+  clientId: string;
+  locale: string;
+  // The hash of the nonce Supabase will be given with the credential.
+  nonce: string;
+  onCredential: (credential: string) => void | Promise<void>;
+}
+
 export interface GoogleIdentity {
-  renderButton(
-    host: HTMLElement,
-    options: { clientId: string; locale: string; onCredential: (credential: string) => void },
-  ): Promise<void>;
+  renderButton(host: HTMLElement, options: GoogleButtonOptions): Promise<void>;
   disableAutoSelect(): Promise<void>;
 }
 
 interface GoogleAccountsId {
   initialize(config: {
     client_id: string;
+    nonce: string;
     callback: (response: { credential: string }) => void;
   }): void;
   renderButton(parent: HTMLElement, options: Record<string, unknown>): void;
@@ -32,22 +38,20 @@ export class GisClient implements GoogleIdentity {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private loading: Promise<GoogleAccountsId> | null = null;
   private started = false;
-  private latestCallback: ((credential: string) => void) | null = null;
+  private latestCallback: GoogleButtonOptions['onCredential'] | null = null;
 
-  async renderButton(
-    host: HTMLElement,
-    options: { clientId: string; locale: string; onCredential: (credential: string) => void },
-  ): Promise<void> {
+  async renderButton(host: HTMLElement, options: GoogleButtonOptions): Promise<void> {
     // Prerendering runs on a server, where there is no browser to load Google into. Without
     // this the script tag would be written into the static HTML and loaded twice.
     if (!this.isBrowser) return;
     const google = await this.load();
     this.latestCallback = options.onCredential;
-    // Google warns when it is started twice, so it starts once and the callback
-    // always reaches the button drawn last.
+    // Google warns when it is started twice, so it starts once (with the nonce of that first
+    // button) and the callback always reaches the button drawn last.
     if (!this.started) {
       google.initialize({
         client_id: options.clientId,
+        nonce: options.nonce,
         callback: (response) => this.latestCallback?.(response.credential),
       });
       this.started = true;

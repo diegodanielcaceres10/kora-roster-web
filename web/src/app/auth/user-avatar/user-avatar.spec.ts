@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthUser } from '../google/credential';
+import { AuthUser } from '../auth-user';
 import { UserAvatar } from './user-avatar';
 
 const USER: AuthUser = {

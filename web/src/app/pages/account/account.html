@@ -12,6 +12,8 @@
     <div class="space-y-2 rounded-2xl border border-line bg-surface p-6 text-center shadow-xs">
       <p class="text-ink-muted">{{ t().unavailable }}</p>
     </div>
+  } @else if (!auth.ready()) {
+    <!-- Looking for a saved session: neither the profile nor the invitation yet. -->
   } @else if (auth.user(); as user) {
     <!-- Profile -->
     <div
@@ -42,6 +44,10 @@
               <ui-icon name="at" class="shrink-0 text-ink-faint" />
               {{ user.email }}
             </dd>
+          </div>
+          <div data-plan>
+            <dt class="sr-only">{{ t().planLabel }}</dt>
+            <dd class="text-xs font-bold uppercase tracking-wide text-ink-muted">{{ plan() }}</dd>
           </div>
         </dl>
       </div>
