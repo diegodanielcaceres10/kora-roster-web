@@ -23,4 +23,9 @@ for migration in "$here"/../migrations/*.sql; do
   psql_db -f "$migration"
 done
 
-psql_db -f "$here/base.test.sql"
+psql_db -f "$here/helpers.sql"
+for check in "$here"/*.test.sql; do
+  psql_db -f "$check"
+done
+
+echo "ALL OK"

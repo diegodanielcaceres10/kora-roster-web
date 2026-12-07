@@ -76,6 +76,7 @@ export const en = {
     },
     save: 'Save preferences',
     saved: 'Saved',
+    saveFailed: 'Could not save to your account. They are used on this device.',
     restore: 'Restore defaults',
   },
   footer: {

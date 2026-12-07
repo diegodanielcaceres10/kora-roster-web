@@ -14,6 +14,7 @@ import { UserAvatar } from '../../auth/user-avatar/user-avatar';
 import { I18n } from '../../i18n/i18n';
 import { PageMeta } from '../../i18n/page-meta';
 import { Entitlements } from '../../plans/entitlements';
+import { UserPreferences } from '../../preferences/user-preferences';
 import { UiButton, UiIcon } from '../../ui';
 import { PreferencesEditor } from './preferences-editor/preferences-editor';
 
@@ -27,6 +28,7 @@ export class Account {
   protected readonly auth = inject(Auth);
   private readonly i18n = inject(I18n);
   private readonly entitlements = inject(Entitlements);
+  protected readonly preferences = inject(UserPreferences);
 
   protected readonly t = computed(() => this.i18n.t().account);
   // The plan of the account, and the day it lasts until when it is Pro with an end.

@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Auth } from '../auth/auth';
 import { AuthUser } from '../auth/auth-user';
 import { Preferences } from './preferences';
+import { PreferencesGateway, StoredPreferences } from './preferences-gateway';
 
 export const TEST_ACCOUNT: AuthUser = {
   id: '1122334455',
@@ -55,6 +56,31 @@ export function saveSession(preferences?: Preferences): void {
     localStorage.setItem(
       `kora:prefs:${TEST_ACCOUNT.id}`,
       JSON.stringify({ version: 2, preferences }),
+    );
+  }
+}
+
+// A fake of the cloud store of preferences, whose answers the spec gives by hand: every
+// call waits in `loads` or `saves` until the spec resolves or rejects it.
+export class FakePreferencesGateway implements PreferencesGateway {
+  loads: {
+    resolve: (stored: StoredPreferences | null) => void;
+    reject: (error: Error) => void;
+  }[] = [];
+  saves: {
+    userId: string;
+    stored: StoredPreferences;
+    resolve: () => void;
+    reject: (error: Error) => void;
+  }[] = [];
+
+  load(): Promise<StoredPreferences | null> {
+    return new Promise((resolve, reject) => this.loads.push({ resolve, reject }));
+  }
+
+  save(userId: string, stored: StoredPreferences): Promise<void> {
+    return new Promise((resolve, reject) =>
+      this.saves.push({ userId, stored, resolve: () => resolve(), reject }),
     );
   }
 }

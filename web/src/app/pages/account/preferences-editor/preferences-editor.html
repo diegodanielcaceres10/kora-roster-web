@@ -173,6 +173,11 @@
           <ui-icon name="arrow-back-up" />
           {{ t().restore }}
         </ui-button>
+        @if (saveFailed()) {
+          <p data-save-failed role="status" class="text-center text-xs font-bold text-ink-muted">
+            {{ t().saveFailed }}
+          </p>
+        }
       </div>
     </aside>
   </div>

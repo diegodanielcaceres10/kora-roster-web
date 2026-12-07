@@ -1,13 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { Auth } from '../../../auth/auth';
-import { provideFakeGoogle } from '../../../auth/google/testing';
+import { provideFakeGoogle, settled } from '../../../auth/google/testing';
 import { DICTIONARIES } from '../../../i18n/dictionaries';
 import { I18n } from '../../../i18n/i18n';
 import { STORY_BLOB } from '../../../image/story-image';
 import type { StoryInput } from '../../../core/story-layout';
 import { DEFAULT_PREFERENCES, Preferences } from '../../../preferences/preferences';
+import { PREFERENCES_GATEWAY } from '../../../preferences/preferences-gateway';
 import { UserPreferences } from '../../../preferences/user-preferences';
-import { signedInAuth, TEST_PREFERENCES } from '../../../preferences/testing';
+import {
+  FakePreferencesGateway,
+  signedInAuth,
+  TEST_PREFERENCES,
+} from '../../../preferences/testing';
 import { Theme } from '../../../theme/theme';
 import { Toast } from '../../../ui';
 import { PreferencesEditor } from './preferences-editor';
@@ -24,7 +29,7 @@ const KEY = `kora:prefs:${USER.id}`;
 
 const mine = TEST_PREFERENCES;
 
-function setup(saved?: Preferences) {
+function setup(saved?: Preferences, cloud?: FakePreferencesGateway) {
   // The image of the preview is made with this stand-in, not with a canvas.
   const create = vi.fn<(input: StoryInput) => Promise<Blob>>(() =>
     Promise.resolve(new Blob(['png'], { type: 'image/png' })),
@@ -34,6 +39,7 @@ function setup(saved?: Preferences) {
       ...provideFakeGoogle().providers,
       { provide: Auth, useValue: signedInAuth(USER) },
       { provide: STORY_BLOB, useValue: create },
+      ...(cloud ? [{ provide: PREFERENCES_GATEWAY, useValue: cloud }] : []),
     ],
   });
   if (saved) localStorage.setItem(KEY, JSON.stringify({ version: 2, preferences: saved }));
@@ -798,5 +804,46 @@ describe('PreferencesEditor', () => {
     const { preferences } = DICTIONARIES[lang];
     expect(el.textContent).toContain(preferences.teamsSection);
     expect(el.textContent).toContain(preferences.templateSection);
+  });
+
+  describe('saving to the account', () => {
+    const notice = (el: HTMLElement) => el.querySelector('[data-save-failed]');
+
+    it('says nothing while saving works', async () => {
+      const cloud = new FakePreferencesGateway();
+      const { el, choose, button, fixture } = setup(undefined, cloud);
+      cloud.loads[0].resolve(null);
+      await settled();
+      choose(P.template.numbering, 'dash');
+      button(P.save).click();
+      await settled();
+      cloud.saves[0].resolve();
+      await settled();
+      fixture.detectChanges();
+      expect(notice(el)).toBeNull();
+    });
+
+    it('says so when saving to the account did not work, and stops after one that did', async () => {
+      const cloud = new FakePreferencesGateway();
+      const { el, choose, button, fixture } = setup(undefined, cloud);
+      cloud.loads[0].resolve(null);
+      await settled();
+
+      choose(P.template.numbering, 'dash');
+      button(P.save).click();
+      await settled();
+      cloud.saves[0].reject(new Error('offline'));
+      await settled();
+      fixture.detectChanges();
+      expect(notice(el)?.textContent?.trim()).toBe(P.saveFailed);
+
+      choose(P.template.numbering, 'none');
+      button(P.save).click();
+      await settled();
+      cloud.saves[1].resolve();
+      await settled();
+      fixture.detectChanges();
+      expect(notice(el)).toBeNull();
+    });
   });
 });

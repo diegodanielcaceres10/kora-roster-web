@@ -1,43 +1,6 @@
 -- Checks for 20261203120000_profiles_and_account_plans.sql. Every check raises when it fails.
 -- Run it with run.sh, which prepares the database and applies the migration first.
 
-create schema tests;
-grant usage on schema tests to public;
-
--- True when the statement is refused for lack of permission, as the API roles are.
-create function tests.denied(stmt text) returns boolean
-  language plpgsql
-  as $$
-begin
-  execute stmt;
-  return false;
-exception when insufficient_privilege then
-  return true;
-end $$;
-
--- True when the statement breaks a check of the table.
-create function tests.breaks_check(stmt text) returns boolean
-  language plpgsql
-  as $$
-begin
-  execute stmt;
-  return false;
-exception when check_violation then
-  return true;
-end $$;
-
-create function tests.rows_changed(stmt text) returns integer
-  language plpgsql
-  as $$
-declare n integer;
-begin
-  execute stmt;
-  get diagnostics n = row_count;
-  return n;
-end $$;
-
-grant execute on all functions in schema tests to public;
-
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'ana@example.com', '{"full_name": "Ana Alpha"}'),
   ('00000000-0000-0000-0000-00000000000b', 'beto@example.com', '{"name": "Beto"}'),
@@ -221,5 +184,3 @@ begin
     raise exception 'data of a deleted account is still there';
   end if;
 end $$;
-
-\echo ALL OK

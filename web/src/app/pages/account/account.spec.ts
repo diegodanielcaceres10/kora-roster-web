@@ -14,6 +14,8 @@ import {
 import { AuthUser } from '../../auth/auth-user';
 import { PLAN_GATEWAY, PlanInfo } from '../../plans/plan-gateway';
 import { FakePlanGateway, PRO_PLAN } from '../../plans/testing';
+import { PREFERENCES_GATEWAY } from '../../preferences/preferences-gateway';
+import { FakePreferencesGateway } from '../../preferences/testing';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../../supabase/config';
 import { SupabaseConnection } from '../../supabase/supabase-connection';
 import { DICTIONARIES } from '../../i18n/dictionaries';
@@ -30,6 +32,7 @@ async function setup(
     session?: AuthUser;
     plan?: PlanInfo;
     holdRestore?: boolean;
+    preferences?: FakePreferencesGateway;
   } = {},
 ) {
   let fake: FakeGoogleIdentity;
@@ -48,7 +51,13 @@ async function setup(
       backend.restoreGate = new Promise<void>((resolve) => (release = resolve));
     }
     TestBed.configureTestingModule({
-      providers: [...google.providers, { provide: PLAN_GATEWAY, useValue: plans }],
+      providers: [
+        ...google.providers,
+        { provide: PLAN_GATEWAY, useValue: plans },
+        ...(options.preferences
+          ? [{ provide: PREFERENCES_GATEWAY, useValue: options.preferences }]
+          : []),
+      ],
     });
   }
   fake.renderFailure = options.renderFailure ?? null;
@@ -61,8 +70,9 @@ async function setup(
     await fixture.whenStable();
     fixture.detectChanges();
   };
-  // The app is not stable while a held restore is pending, so there is nothing to wait for.
-  if (options.holdRestore) fixture.detectChanges();
+  // The app is not stable while a held restore or a held answer is pending, so there is
+  // nothing to wait for.
+  if (options.holdRestore || options.preferences) fixture.detectChanges();
   else await settle();
   if (options.plan) {
     plans.loads[0]?.resolve(options.plan);
@@ -258,6 +268,28 @@ describe('Account page', () => {
       (signOutButton() as HTMLButtonElement).click();
       await settle();
       expect(el.querySelector('app-preferences-editor')).toBeNull();
+    });
+
+    it('are not offered while the account is still being asked for them', async () => {
+      const cloud = new FakePreferencesGateway();
+      const { el, fixture, settle } = await setup({ session: SAVED, preferences: cloud });
+      expect(cloud.loads).toHaveLength(1);
+      expect(el.querySelector('app-preferences-editor')).toBeNull();
+      cloud.loads[0].resolve(null);
+      await settled();
+      fixture.detectChanges();
+      await settle();
+      expect(el.querySelector('app-preferences-editor')).not.toBeNull();
+    });
+
+    it('are offered when the cloud cannot be read', async () => {
+      const cloud = new FakePreferencesGateway();
+      const { el, fixture, settle } = await setup({ session: SAVED, preferences: cloud });
+      cloud.loads[0].reject(new Error('offline'));
+      await settled();
+      fixture.detectChanges();
+      await settle();
+      expect(el.querySelector('app-preferences-editor')).not.toBeNull();
     });
 
     it('are offered right away to a session that was already saved', async () => {

@@ -80,6 +80,7 @@ export const pt: Dictionary = {
     },
     save: 'Salvar preferências',
     saved: 'Salvo',
+    saveFailed: 'Não foi possível salvar na sua conta. Elas são usadas neste dispositivo.',
     restore: 'Restaurar padrões',
   },
   footer: {

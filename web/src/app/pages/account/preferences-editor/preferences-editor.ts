@@ -67,6 +67,7 @@ export class PreferencesEditor {
   private readonly theme = inject(Theme);
 
   protected readonly t = computed(() => this.i18n.t().preferences);
+  protected readonly saveFailed = this.preferences.saveFailed;
   protected readonly textMax = HEADER_MAX;
 
   protected readonly draft = signal<Preferences>(

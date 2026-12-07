@@ -81,6 +81,7 @@ export const es: Dictionary = {
     },
     save: 'Guardar preferencias',
     saved: 'Guardado',
+    saveFailed: 'No se pudieron guardar en tu cuenta. Se usan en este dispositivo.',
     restore: 'Restaurar valores',
   },
   footer: {
