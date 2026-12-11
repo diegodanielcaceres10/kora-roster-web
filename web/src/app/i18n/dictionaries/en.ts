@@ -27,7 +27,8 @@ export const en = {
     subtitle:
       'Manage your account and customize how your teams and the message for your WhatsApp group look.',
     signInLink: 'Sign in',
-    signInPrompt: 'Sign in with your Google account to save your preferences on this device.',
+    signInPrompt:
+      'Sign in with your Google account to save your preferences and use them on any device.',
     unavailable: 'Signing in is not available yet.',
     scriptError: 'Could not load Google sign-in. Check your connection and try again.',
     invalidToken: 'The sign-in could not be verified. Try again.',
@@ -71,7 +72,7 @@ export const en = {
     templateSection: 'WhatsApp template',
     eyebrow: 'Matchday preferences',
     title: 'Settings',
-    description: 'They are saved on this device and used when you build teams while signed in.',
+    description: 'They are saved to your account and used when you build teams while signed in.',
     teamCount: { label: 'Number of teams', default: (n: number) => `${n} by default` },
     teams: {
       iconLabel: (team: string) => `${team}: icon`,

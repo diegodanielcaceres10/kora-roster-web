@@ -30,7 +30,7 @@ export const es: Dictionary = {
       'Gestiona tu cuenta y personaliza cómo se ven tus equipos y el mensaje para tu grupo de WhatsApp.',
     signInLink: 'Iniciar sesión',
     signInPrompt:
-      'Inicia sesión con tu cuenta de Google para guardar tus preferencias en este dispositivo.',
+      'Inicia sesión con tu cuenta de Google para guardar tus preferencias y usarlas en cualquier dispositivo.',
     unavailable: 'El inicio de sesión todavía no está disponible.',
     scriptError:
       'No se pudo cargar el inicio de sesión de Google. Revisa tu conexión e inténtalo de nuevo.',
@@ -75,8 +75,7 @@ export const es: Dictionary = {
     templateSection: 'Plantilla para WhatsApp',
     eyebrow: 'Preferencias de convocatoria',
     title: 'Parámetros',
-    description:
-      'Se guardan en este dispositivo y se usan cuando armas equipos con la sesión iniciada.',
+    description: 'Se guardan en tu cuenta y se usan cuando armas equipos con la sesión iniciada.',
     teamCount: { label: 'Cantidad de equipos', default: (n) => `${n} por defecto` },
     teams: {
       iconLabel: (team) => `${team}: ícono`,

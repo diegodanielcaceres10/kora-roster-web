@@ -29,7 +29,8 @@ export const pt: Dictionary = {
     subtitle:
       'Gerencie sua conta e personalize a aparência dos seus times e da mensagem para o seu grupo do WhatsApp.',
     signInLink: 'Entrar',
-    signInPrompt: 'Entre com sua conta do Google para salvar suas preferências neste dispositivo.',
+    signInPrompt:
+      'Entre com sua conta do Google para salvar suas preferências e usá-las em qualquer dispositivo.',
     unavailable: 'O login ainda não está disponível.',
     scriptError:
       'Não foi possível carregar o login do Google. Verifique sua conexão e tente novamente.',
@@ -76,7 +77,7 @@ export const pt: Dictionary = {
     eyebrow: 'Preferências de convocação',
     title: 'Parâmetros',
     description:
-      'Ficam salvas neste dispositivo e são usadas quando você monta times com a sessão iniciada.',
+      'Ficam salvas na sua conta e são usadas quando você monta times com a sessão iniciada.',
     teamCount: { label: 'Quantidade de times', default: (n) => `${n} por padrão` },
     teams: {
       iconLabel: (team) => `${team}: ícone`,
