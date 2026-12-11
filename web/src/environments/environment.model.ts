@@ -3,4 +3,5 @@ export interface Environment {
   siteUrl: string;
   supabaseUrl: string;
   supabaseAnonKey: string;
+  cloudinaryCloudName: string;
 }

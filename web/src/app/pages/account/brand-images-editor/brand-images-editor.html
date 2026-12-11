@@ -1,0 +1,84 @@
+<section class="space-y-6">
+  <header class="space-y-1.5">
+    <p
+      class="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-primary"
+    >
+      <ui-icon name="photo" class="text-base" />
+      {{ t().eyebrow }}
+    </p>
+    <h2 class="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+      {{ t().title }}
+    </h2>
+    <p class="text-sm text-ink-muted">{{ t().description }}</p>
+  </header>
+
+  @if (isPro()) {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      @for (slot of slots; track slot) {
+        <ui-card [attr.data-slot]="slot">
+          <div card-header class="flex items-center gap-3">
+            <ui-icon-tile name="photo" />
+            <h3 class="mr-auto font-display text-base font-black uppercase tracking-tight text-ink">
+              {{ label(slot) }}
+            </h3>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div
+              class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-sunken"
+            >
+              @if (previewUrl(slot); as src) {
+                <img [src]="src" [alt]="label(slot)" class="size-full object-contain" />
+              } @else {
+                <ui-icon name="photo" class="text-2xl text-ink-faint" />
+              }
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-2">
+              <input
+                #file
+                type="file"
+                class="sr-only"
+                accept="image/jpeg,image/png,image/webp"
+                [attr.aria-label]="t().fileLabel(label(slot))"
+                [disabled]="images.busy(slot)"
+                (change)="choose(slot, $event)"
+              />
+              <ui-button
+                stretch
+                variant="outline"
+                [disabled]="images.busy(slot)"
+                (click)="file.click()"
+              >
+                <ui-icon [name]="images.has(slot) ? 'refresh' : 'plus'" />
+                {{ images.has(slot) ? t().replace : t().choose }}
+              </ui-button>
+              @if (images.has(slot)) {
+                <ui-button
+                  stretch
+                  variant="outline"
+                  [disabled]="images.busy(slot)"
+                  (click)="remove(slot)"
+                >
+                  <ui-icon name="trash" />
+                  {{ t().remove }}
+                </ui-button>
+              }
+            </div>
+          </div>
+
+          @if (images.busy(slot)) {
+            <p role="status" class="mt-3 text-sm text-ink-muted">{{ t().busy }}</p>
+          }
+          @if (images.problem(slot); as code) {
+            <p role="alert" class="mt-3 text-sm font-bold text-red-600 dark:text-red-400">
+              {{ t().errors[code] }}
+            </p>
+          }
+        </ui-card>
+      }
+    </div>
+  } @else {
+    <app-lock-notice reason="premium" [message]="t().lockedNote" />
+  }
+</section>

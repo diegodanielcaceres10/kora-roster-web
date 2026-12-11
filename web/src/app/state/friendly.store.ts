@@ -21,6 +21,8 @@ import { DEFAULT_TEAM_ICONS, formatTeamsForWhatsApp } from '../core/format-teams
 import { parsePastedNames } from '../core/parse-players';
 import { StoryInput } from '../core/story-layout';
 import { I18n } from '../i18n/i18n';
+import { BrandImages } from '../brand-images/brand-images';
+import { storyLogoUrl, storyTeamImageUrl } from '../brand-images/story-urls';
 import { buildStoryInput } from '../image/story-input';
 import { Entitlements } from '../plans/entitlements';
 import { colorToIcon, DEFAULT_PREFERENCES } from '../preferences/preferences';
@@ -70,6 +72,7 @@ export const FriendlyStore = signalStore(
     const i18n = inject(I18n);
     const preferences = inject(UserPreferences);
     const entitlements = inject(Entitlements);
+    const brandImages = inject(BrandImages);
     const theme = inject(Theme);
 
     // What the person picked, or else what they prefer, and never more teams than the plan
@@ -118,11 +121,16 @@ export const FriendlyStore = signalStore(
         const colors = teamColors();
         const prefs = preferences.active();
         return buildStoryInput({
-          teams: current.map((team, i) => ({
-            title: teamTitle(i + 1),
-            color: colors[i],
-            players: team.map((p) => ({ name: p.name, isGoalkeeper: p.isGoalkeeper })),
-          })),
+          teams: current.map((team, i) => {
+            const imageUrl = storyTeamImageUrl(brandImages, i);
+            return {
+              title: teamTitle(i + 1),
+              color: colors[i],
+              players: team.map((p) => ({ name: p.name, isGoalkeeper: p.isGoalkeeper })),
+              ...(imageUrl ? { imageUrl } : {}),
+            };
+          }),
+          logoUrl: storyLogoUrl(brandImages),
           header: prefs?.header ?? '',
           location: prefs?.location ?? '',
           footer: prefs?.footer ?? '',

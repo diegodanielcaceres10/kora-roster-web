@@ -9,6 +9,8 @@ export interface StoryInputOptions {
   numbering: Numbering;
   brand: string;
   theme: 'light' | 'dark';
+  // The logo of the organization, when the account has one to show.
+  logoUrl?: string;
 }
 
 /**
@@ -24,5 +26,6 @@ export function buildStoryInput(options: StoryInputOptions): StoryInput {
     numbering: options.numbering,
     brand: options.brand,
     theme: options.theme,
+    ...(options.logoUrl ? { logoUrl: options.logoUrl } : {}),
   };
 }

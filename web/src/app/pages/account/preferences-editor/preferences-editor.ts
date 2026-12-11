@@ -4,6 +4,8 @@ import { StoryInput } from '../../../core/story-layout';
 import { I18n } from '../../../i18n/i18n';
 import { StoryImagePreview } from '../../../image/story-image-preview/story-image-preview';
 import { buildStoryInput } from '../../../image/story-input';
+import { BrandImages } from '../../../brand-images/brand-images';
+import { storyLogoUrl, storyTeamImageUrl } from '../../../brand-images/story-urls';
 import { Entitlements } from '../../../plans/entitlements';
 import { TeamCountPicker } from '../../../plans/team-count-picker/team-count-picker';
 import {
@@ -64,6 +66,7 @@ export class PreferencesEditor {
   private readonly preferences = inject(UserPreferences);
   private readonly toast = inject(Toast);
   private readonly entitlements = inject(Entitlements);
+  private readonly brandImages = inject(BrandImages);
   private readonly theme = inject(Theme);
 
   protected readonly t = computed(() => this.i18n.t().preferences);
@@ -131,11 +134,16 @@ export class PreferencesEditor {
       const { teams, teamCount, header, location, footer, numbering } = this.draft();
       const { result } = this.i18n.t().tool;
       return buildStoryInput({
-        teams: teams.slice(0, teamCount).map((team, i) => ({
-          title: this.teamTitle(i),
-          color: team.color,
-          players: this.sampleTeams()[i],
-        })),
+        teams: teams.slice(0, teamCount).map((team, i) => {
+          const imageUrl = storyTeamImageUrl(this.brandImages, i);
+          return {
+            title: this.teamTitle(i),
+            color: team.color,
+            players: this.sampleTeams()[i],
+            ...(imageUrl ? { imageUrl } : {}),
+          };
+        }),
+        logoUrl: storyLogoUrl(this.brandImages),
         header,
         location,
         footer,

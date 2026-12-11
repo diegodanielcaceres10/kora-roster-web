@@ -3,6 +3,7 @@ import { Auth } from './auth/auth';
 import { GOOGLE_CLIENT_ID } from './auth/google/config';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase/config';
 import { SupabaseConnection } from './supabase/supabase-connection';
+import { CLOUDINARY_CLOUD_NAME } from './brand-images/config';
 import { provideEnvironment } from './environment-providers';
 import { I18n } from './i18n/i18n';
 import { PageMeta } from './i18n/page-meta';
@@ -26,6 +27,7 @@ describe('provideEnvironment', () => {
         siteUrl: 'https://kora.test',
         supabaseUrl: '',
         supabaseAnonKey: '',
+        cloudinaryCloudName: '',
       }),
     });
     expect(TestBed.inject(GOOGLE_CLIENT_ID)).toBe(CLIENT_ID);
@@ -39,10 +41,24 @@ describe('provideEnvironment', () => {
         siteUrl: '',
         supabaseUrl: 'https://abcd.supabase.co',
         supabaseAnonKey: 'public-key',
+        cloudinaryCloudName: '',
       }),
     });
     expect(TestBed.inject(SUPABASE_URL)).toBe('https://abcd.supabase.co');
     expect(TestBed.inject(SUPABASE_ANON_KEY)).toBe('public-key');
+  });
+
+  it('gives the app the name of the Cloudinary account', () => {
+    TestBed.configureTestingModule({
+      providers: provideEnvironment({
+        googleClientId: '',
+        siteUrl: '',
+        supabaseUrl: '',
+        supabaseAnonKey: '',
+        cloudinaryCloudName: 'my-cloud',
+      }),
+    });
+    expect(TestBed.inject(CLOUDINARY_CLOUD_NAME)).toBe('my-cloud');
   });
 
   it('turns sign in on when the environment has a client id and a Supabase project', () => {
@@ -53,6 +69,7 @@ describe('provideEnvironment', () => {
           siteUrl: '',
           supabaseUrl: 'https://abcd.supabase.co',
           supabaseAnonKey: 'public-key',
+          cloudinaryCloudName: '',
         }),
         { provide: SupabaseConnection, useValue: { client: async () => null } },
       ],
@@ -61,8 +78,11 @@ describe('provideEnvironment', () => {
   });
 
   it.each([
-    ['address', { supabaseUrl: '', supabaseAnonKey: 'public-key' }],
-    ['key', { supabaseUrl: 'https://abcd.supabase.co', supabaseAnonKey: '' }],
+    ['address', { supabaseUrl: '', supabaseAnonKey: 'public-key', cloudinaryCloudName: '' }],
+    [
+      'key',
+      { supabaseUrl: 'https://abcd.supabase.co', supabaseAnonKey: '', cloudinaryCloudName: '' },
+    ],
   ])('keeps sign in off when the environment leaves the Supabase %s empty', (_label, supabase) => {
     TestBed.configureTestingModule({
       providers: provideEnvironment({ googleClientId: CLIENT_ID, siteUrl: '', ...supabase }),
@@ -77,6 +97,7 @@ describe('provideEnvironment', () => {
         siteUrl: '',
         supabaseUrl: '',
         supabaseAnonKey: '',
+        cloudinaryCloudName: '',
       }),
     });
     expect(TestBed.inject(Auth).enabled).toBe(false);
@@ -89,6 +110,7 @@ describe('provideEnvironment', () => {
         siteUrl: 'https://kora.test',
         supabaseUrl: '',
         supabaseAnonKey: '',
+        cloudinaryCloudName: '',
       }),
     });
     TestBed.inject(I18n).setLang('es');
@@ -104,6 +126,7 @@ describe('provideEnvironment', () => {
         siteUrl: '',
         supabaseUrl: '',
         supabaseAnonKey: '',
+        cloudinaryCloudName: '',
       }),
     });
     TestBed.inject(PageMeta).apply('landing');

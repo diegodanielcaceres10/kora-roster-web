@@ -16,4 +16,8 @@ export const environment: Environment = {
   // Public (anon or publishable) key of the Supabase project. Empty keeps sign in off. Never
   // put the service_role or secret key here.
   supabaseAnonKey: 'sb_publishable_HIvKpoaFYFSGo_v5QO2d9A_OU9v67Tl',
+  // Name of the Cloudinary account that holds the images, public. It has to be the same one as
+  // the CLOUDINARY_CLOUD_NAME secret of the Supabase project of this environment. Empty keeps
+  // the images off.
+  cloudinaryCloudName: 'diegodanielcaceres-development',
 };

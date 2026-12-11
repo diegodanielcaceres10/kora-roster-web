@@ -4,6 +4,8 @@ import { makeCredential, provideFakeGoogle } from '../auth/google/testing';
 import { drawTeams } from '../core/draw-teams';
 import { DEFAULT_TEAM_ICONS } from '../core/format-teams';
 import { I18n } from '../i18n/i18n';
+import { BrandImages } from '../brand-images/brand-images';
+import { LOGO_URL_SIZE, TEAM_URL_SIZE } from '../brand-images/sizes';
 import { UserPreferences } from '../preferences/user-preferences';
 import { saveSession, TEST_PREFERENCES } from '../preferences/testing';
 import { FriendlyStore, Player } from './friendly.store';
@@ -891,6 +893,49 @@ describe('FriendlyStore', () => {
         'dash',
       ]);
       expect(input?.teams.map((team) => team.color)).toEqual(['#00ff00', '#ffff00']);
+    });
+
+    describe('with the images of the account', () => {
+      const urls: Record<string, string> = {
+        logo: 'https://img.test/logo',
+        'team-2': 'https://img.test/team-2',
+      };
+      const stub = {
+        urlFor: vi.fn((slot: string, size: number) =>
+          urls[slot] ? `${urls[slot]}/${size}` : null,
+        ),
+      };
+      beforeEach(() => {
+        stub.urlFor.mockClear();
+        TestBed.configureTestingModule({ providers: [{ provide: BrandImages, useValue: stub }] });
+      });
+
+      it('carries the logo and the image of each team that has one, and only those', () => {
+        const input = drawn().store.storyInput();
+        expect(input?.logoUrl).toBe(`https://img.test/logo/${LOGO_URL_SIZE}`);
+        expect(input?.teams[0].imageUrl).toBeUndefined();
+        expect(input?.teams[1].imageUrl).toBe(`https://img.test/team-2/${TEAM_URL_SIZE}`);
+        expect(Object.keys(input?.teams[0] ?? {}).sort()).toEqual(['color', 'players', 'title']);
+      });
+
+      it('asks for the position of each team that is in the story, by its place', () => {
+        drawn().store.storyInput();
+        const asked = stub.urlFor.mock.calls.map((call) => call[0]);
+        expect(asked).toEqual(expect.arrayContaining(['logo', 'team-1', 'team-2']));
+        expect(asked).not.toContain('team-3');
+      });
+
+      it('carries no images at all when the account has none to show', () => {
+        const none = vi.fn(() => null);
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+          providers: [{ provide: BrandImages, useValue: { urlFor: none } }],
+        });
+        const input = drawn().store.storyInput();
+        expect(input?.logoUrl).toBeUndefined();
+        expect(input?.teams.every((team) => team.imageUrl === undefined)).toBe(true);
+        expect('logoUrl' in (input ?? {})).toBe(false);
+      });
     });
 
     it('says who made the teams, in the language of the person', () => {

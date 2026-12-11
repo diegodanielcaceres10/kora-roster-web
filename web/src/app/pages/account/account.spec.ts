@@ -282,6 +282,27 @@ describe('Account page', () => {
       expect(el.querySelector('app-preferences-editor')).not.toBeNull();
     });
 
+    it('bring the section of images after the editor, once they are ready', async () => {
+      const cloud = new FakePreferencesGateway();
+      const { el, fixture, settle } = await setup({ session: SAVED, preferences: cloud });
+      expect(el.querySelector('app-brand-images-editor')).toBeNull();
+      cloud.loads[0].resolve(null);
+      await settled();
+      fixture.detectChanges();
+      await settle();
+      const editor = el.querySelector('app-preferences-editor');
+      const images = el.querySelector('app-brand-images-editor');
+      expect(images).not.toBeNull();
+      expect(editor).not.toBeNull();
+      const follows = (editor as Node).compareDocumentPosition(images as Node);
+      expect(follows & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    });
+
+    it('have no section of images while signed out', async () => {
+      const { el } = await setup();
+      expect(el.querySelector('app-brand-images-editor')).toBeNull();
+    });
+
     it('are offered when the cloud cannot be read', async () => {
       const cloud = new FakePreferencesGateway();
       const { el, fixture, settle } = await setup({ session: SAVED, preferences: cloud });

@@ -40,9 +40,19 @@ describe.each(FILES)('%s', (file) => {
     }
   });
 
+  it('has a Cloudinary account name that is empty or a plain name, never an address', () => {
+    expect(setting(source, 'cloudinaryCloudName')).toMatch(/^[a-z0-9_-]*$/);
+  });
+
   it('holds only the known settings, so nothing sensitive slips in', () => {
     const keys = [...withoutComments(source).matchAll(/^\s+(\w+):/gm)].map((match) => match[1]);
-    expect(keys.sort()).toEqual(['googleClientId', 'siteUrl', 'supabaseAnonKey', 'supabaseUrl']);
+    expect(keys.sort()).toEqual([
+      'cloudinaryCloudName',
+      'googleClientId',
+      'siteUrl',
+      'supabaseAnonKey',
+      'supabaseUrl',
+    ]);
   });
 });
 

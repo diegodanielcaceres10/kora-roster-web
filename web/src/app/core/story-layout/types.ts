@@ -12,6 +12,9 @@ export interface StoryTeam {
   title: string;
   color: string;
   players: readonly StoryPlayer[];
+  // The address of the image of the team, shown in the header of its panel. The layout only
+  // reserves the place: whoever draws loads the picture, and leaves this out when it did not load.
+  imageUrl?: string;
 }
 
 export interface StoryInput {
@@ -24,6 +27,8 @@ export interface StoryInput {
   numbering: Numbering;
   brand: string;
   theme?: 'light' | 'dark';
+  // The address of the logo of the organization, in place of the mark of Kora on the top row.
+  logoUrl?: string;
 }
 
 export type RectRole =
@@ -76,10 +81,13 @@ export interface TextCommand {
   align: 'left' | 'center' | 'right';
 }
 
-// The mark of Kora. The picture itself is not part of the layout: whoever draws it brings it.
+// A picture: the logo on the top row, or the image of a team in the header of its panel. The
+// picture itself is not part of the layout: whoever draws it brings it.
 export interface ImageCommand {
   kind: 'image';
-  role: 'logo';
+  role: 'logo' | 'team-image';
+  // The team a team image belongs to, by its place in the list. The logo has none.
+  team?: number;
   x: number;
   y: number;
   width: number;

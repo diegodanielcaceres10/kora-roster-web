@@ -19,15 +19,19 @@ const fontOf = (size: number, weight: FontWeight) => `${weight} ${size}px ${STOR
 
 // The mark of Kora is the favicon of the site, the same picture as the one in the header.
 export const LOGO_URL = 'favicon.png';
-// The logo is decoration: the image is made without it rather than waiting for it for ever.
+// The logo and the team images are decoration: the image is made without them rather than waiting
+// for them for ever.
 const LOGO_TIMEOUT_MS = 3000;
 
-export function loadStoryLogo(
+// Loads a picture to draw on the canvas. A picture from another address has to allow it, and it is
+// asked for that way so that the canvas stays clean and the story can still be exported.
+export function loadStoryImage(
+  url: string,
   makeImage: () => HTMLImageElement = () => new Image(),
-  url: string = LOGO_URL,
 ): Promise<CanvasImageSource | null> {
   return new Promise((resolve) => {
     const image = makeImage();
+    image.crossOrigin = 'anonymous';
     const timer = setTimeout(() => resolve(null), LOGO_TIMEOUT_MS);
     image.onload = () => {
       clearTimeout(timer);
@@ -41,6 +45,13 @@ export function loadStoryLogo(
   });
 }
 
+export function loadStoryLogo(
+  makeImage: () => HTMLImageElement = () => new Image(),
+  url: string = LOGO_URL,
+): Promise<CanvasImageSource | null> {
+  return loadStoryImage(url, makeImage);
+}
+
 export function canvasMeasure(ctx: CanvasRenderingContext2D): Measure {
   return (text, size, weight) => {
     ctx.font = fontOf(size, weight);
@@ -52,10 +63,15 @@ export function canvasMeasure(ctx: CanvasRenderingContext2D): Measure {
 // outline when it has one.
 function fillRoundedRect(
   ctx: CanvasRenderingContext2D,
-  { x, y, width, height, radius, fill, stroke }: Extract<
-    StoryLayout['commands'][number],
-    { kind: 'rect' }
-  >,
+  {
+    x,
+    y,
+    width,
+    height,
+    radius,
+    fill,
+    stroke,
+  }: Extract<StoryLayout['commands'][number], { kind: 'rect' }>,
 ) {
   const r = Math.min(radius, width / 2, height / 2);
   ctx.fillStyle = fill;
@@ -79,6 +95,7 @@ export function drawStory(
   ctx: CanvasRenderingContext2D,
   layout: StoryLayout,
   logo?: CanvasImageSource | null,
+  teamImages?: readonly (CanvasImageSource | null)[],
 ): void {
   ctx.fillStyle = layout.background;
   ctx.fillRect(0, 0, layout.width, layout.height);
@@ -87,7 +104,8 @@ export function drawStory(
     if (command.kind === 'rect') {
       fillRoundedRect(ctx, command);
     } else if (command.kind === 'image') {
-      if (logo) ctx.drawImage(logo, command.x, command.y, command.width, command.height);
+      const image = command.role === 'logo' ? logo : teamImages?.[command.team ?? -1];
+      if (image) ctx.drawImage(image, command.x, command.y, command.width, command.height);
     } else {
       ctx.font = fontOf(command.size, command.weight);
       ctx.fillStyle = command.color;
@@ -97,19 +115,48 @@ export function drawStory(
   }
 }
 
+// The logo of the organization when it loads, else the mark of Kora, else nothing.
+async function pickLogo(
+  input: StoryInput,
+  loadLogo: (url?: string) => Promise<CanvasImageSource | null>,
+): Promise<CanvasImageSource | null> {
+  const own = input.logoUrl ? await loadLogo(input.logoUrl).catch(() => null) : null;
+  return own ?? (await loadLogo().catch(() => null));
+}
+
 export async function createStoryBlob(
   input: StoryInput,
   createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas'),
-  loadLogo: () => Promise<CanvasImageSource | null> = () => loadStoryLogo(),
+  loadLogo: (url?: string) => Promise<CanvasImageSource | null> = (url) =>
+    loadStoryLogo(undefined, url),
+  loadImage: (url: string) => Promise<CanvasImageSource | null> = (url) => loadStoryImage(url),
 ): Promise<Blob> {
   const canvas = createCanvas();
   canvas.width = STORY_WIDTH;
   canvas.height = STORY_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('The 2D canvas is not available in this browser');
-  // Without the logo the image is still worth making, so a failure to load it is not an error.
-  const logo = await loadLogo().catch(() => null);
-  drawStory(ctx, layoutStory(input, canvasMeasure(ctx)), logo);
+  // Without the logo or the images the story is still worth making, so a failure to load them
+  // is not an error.
+  const [logo, teamImages] = await Promise.all([
+    pickLogo(input, loadLogo),
+    Promise.all(
+      input.teams.map((team) =>
+        team.imageUrl ? loadImage(team.imageUrl).catch(() => null) : Promise.resolve(null),
+      ),
+    ),
+  ]);
+  // A team whose image did not load is made without room for it, so its title leaves no gap.
+  const drawable: StoryInput = {
+    ...input,
+    teams: input.teams.map((team, i) => {
+      if (teamImages[i] || !team.imageUrl) return team;
+      const without = { ...team };
+      delete without.imageUrl;
+      return without;
+    }),
+  };
+  drawStory(ctx, layoutStory(drawable, canvasMeasure(ctx)), logo, teamImages);
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) =>

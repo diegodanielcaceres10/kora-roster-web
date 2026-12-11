@@ -16,12 +16,13 @@ import { PageMeta } from '../../i18n/page-meta';
 import { Entitlements } from '../../plans/entitlements';
 import { UserPreferences } from '../../preferences/user-preferences';
 import { UiButton, UiIcon } from '../../ui';
+import { BrandImagesEditor } from './brand-images-editor/brand-images-editor';
 import { PreferencesEditor } from './preferences-editor/preferences-editor';
 
 @Component({
   selector: 'app-account',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiButton, UserAvatar, PreferencesEditor, UiIcon],
+  imports: [UiButton, UserAvatar, PreferencesEditor, BrandImagesEditor, UiIcon],
   templateUrl: './account.html',
 })
 export class Account {

@@ -1,5 +1,5 @@
 import { layoutStory } from './layout-story';
-import { STORY_HEIGHT, STORY_WIDTH } from './metrics';
+import { PANEL_HEADER_HEIGHT, STORY_HEIGHT, STORY_WIDTH } from './metrics';
 import type {
   ImageCommand,
   Measure,
@@ -181,6 +181,95 @@ describe('layoutStory', () => {
     it('leaves the empty story without a logo, as it has no content to frame', () => {
       const layout = layoutStory(input([]), measure);
       expect(images(layout, 'logo')).toHaveLength(0);
+    });
+  });
+
+  describe('the images of the teams', () => {
+    const URL = 'https://img.test/crest.webp';
+    const withImages = (list: StoryTeam[], at: number[]): StoryTeam[] =>
+      list.map((t, i) => (at.includes(i) ? { ...t, imageUrl: URL } : t));
+    const imageOf = (layout: StoryLayout, index: number) =>
+      images(layout, 'team-image').filter((c) => c.team === index);
+    const titleOf = (layout: StoryLayout, index: number) => teamTexts(layout, index, 'title')[0];
+    const countOf = (layout: StoryLayout, index: number) => teamTexts(layout, index, 'title')[1];
+
+    it('puts a square image inside the header of the team that has one, centered in it', () => {
+      const layout = layoutStory(input(withImages(teams(2, 5), [0])), measure);
+      const [image] = imageOf(layout, 0);
+      const panel = panels(layout)[0];
+      expect(imageOf(layout, 0)).toHaveLength(1);
+      expect(image.width).toBe(image.height);
+      expect(image.x).toBeGreaterThan(panel.x);
+      expect(image.x + image.width).toBeLessThan(panel.x + panel.width);
+      expect(image.y).toBeGreaterThan(panel.y);
+      expect(image.y + image.height / 2).toBe(panel.y + PANEL_HEADER_HEIGHT / 2);
+      expect(image.y + image.height).toBeLessThan(panel.y + PANEL_HEADER_HEIGHT);
+    });
+
+    it('moves the title to the right of the image, with a gap, and leaves the count where it was', () => {
+      const plain = layoutStory(input(teams(2, 5)), measure);
+      const layout = layoutStory(input(withImages(teams(2, 5), [0])), measure);
+      const [image] = imageOf(layout, 0);
+      const title = titleOf(layout, 0);
+      expect(title.x).toBeGreaterThan(image.x + image.width);
+      expect(title.x - (image.x + image.width)).toBeLessThanOrEqual(16);
+      expect(title.text).toBe(titleOf(plain, 0).text);
+      expect(title.y).toBe(titleOf(plain, 0).y);
+      expect(countOf(layout, 0)).toEqual(countOf(plain, 0));
+      const countLeft = countOf(layout, 0).x - measure(countOf(layout, 0).text, 18, 'bold');
+      expect(title.x + measure(title.text, 22, 'bold')).toBeLessThan(countLeft);
+    });
+
+    it('draws the image after the header and before the title, so it sits on the tint', () => {
+      const layout = layoutStory(input(withImages(teams(2, 5), [1])), measure);
+      const at = (match: (c: StoryLayout['commands'][number]) => boolean) =>
+        layout.commands.findIndex(match);
+      const lastBar = layout.commands.reduce(
+        (found, c, i) => (c.kind === 'rect' && c.role === 'title-bar' && c.team === 1 ? i : found),
+        -1,
+      );
+      const image = at((c) => c.kind === 'image' && c.role === 'team-image' && c.team === 1);
+      const title = at((c) => c.kind === 'text' && c.role === 'title' && c.team === 1);
+      expect(image).toBeGreaterThan(lastBar);
+      expect(image).toBeLessThan(title);
+    });
+
+    it('leaves the teams that have no image exactly as they were', () => {
+      const plain = layoutStory(input(teams(3, 5)), measure);
+      const withOne = layoutStory(input(withImages(teams(3, 5), [1])), measure);
+      for (const index of [0, 2]) {
+        const own = (layout: StoryLayout) =>
+          layout.commands.filter((c) => 'team' in c && c.team === index);
+        expect(own(withOne)).toEqual(own(plain));
+      }
+      expect(images(plain, 'team-image')).toHaveLength(0);
+      const explicit = layoutStory(
+        input(teams(3, 5).map((t) => ({ ...t, imageUrl: undefined }))),
+        measure,
+      );
+      expect(explicit).toEqual(plain);
+    });
+
+    it('does not change the size of the story or what is around the panels', () => {
+      const plain = layoutStory(input(teams(4, 6)), measure);
+      const withAll = layoutStory(input(withImages(teams(4, 6), [0, 1, 2, 3])), measure);
+      expect([withAll.width, withAll.height]).toEqual([plain.width, plain.height]);
+      expect(panels(withAll)).toEqual(panels(plain));
+    });
+
+    it.each([2, 3, 4, 5, 6])('fits an image in every team when there are %i teams', (count) => {
+      const all = Array.from({ length: count }, (_, i) => i);
+      const layout = layoutStory(input(withImages(teams(count, 4), all)), measure);
+      expect(images(layout, 'team-image').map((c) => c.team)).toEqual(all);
+    });
+
+    it('leaves the image out when the title would not fit beside it', () => {
+      const long: StoryTeam = { ...team(0, 3), title: 'X'.repeat(60), imageUrl: URL };
+      const plainLong: StoryTeam = { ...long, imageUrl: undefined };
+      const layout = layoutStory(input([long, team(1, 3)]), measure);
+      const plain = layoutStory(input([plainLong, team(1, 3)]), measure);
+      expect(imageOf(layout, 0)).toHaveLength(0);
+      expect(titleOf(layout, 0).x).toBe(titleOf(plain, 0).x);
     });
   });
 

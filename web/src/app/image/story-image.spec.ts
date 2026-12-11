@@ -3,6 +3,7 @@ import {
   canvasMeasure,
   createStoryBlob,
   drawStory,
+  loadStoryImage,
   loadStoryLogo,
   LOGO_URL,
   STORY_FONT,
@@ -263,7 +264,16 @@ describe('the logo', () => {
     height: 1920,
     background: '#ffffff',
     commands: [
-      { kind: 'rect', role: 'plate', x: 36, y: 100, width: 1008, height: 800, radius: 48, fill: '#fff' },
+      {
+        kind: 'rect',
+        role: 'plate',
+        x: 36,
+        y: 100,
+        width: 1008,
+        height: 800,
+        radius: 48,
+        fill: '#fff',
+      },
       { kind: 'image', role: 'logo', x: 72, y: 124, width: 56, height: 56 },
       {
         kind: 'text',
@@ -423,7 +433,11 @@ describe('createStoryBlob', () => {
   it('draws the logo that it loads, in the place of the layout', async () => {
     const { canvas, ctx } = fakeCanvas();
     const logo = { width: 256, height: 256 } as unknown as CanvasImageSource;
-    await createStoryBlob(story, () => canvas, () => Promise.resolve(logo));
+    await createStoryBlob(
+      story,
+      () => canvas,
+      () => Promise.resolve(logo),
+    );
     const expected = layoutStory(story, (text) => text.length * 10).commands.find(
       (c) => c.kind === 'image',
     );
@@ -449,7 +463,11 @@ describe('createStoryBlob', () => {
   it('still makes the image when loading the logo throws', async () => {
     const { canvas, ctx, blob } = fakeCanvas();
     await expect(
-      createStoryBlob(story, () => canvas, () => Promise.reject(new Error('offline'))),
+      createStoryBlob(
+        story,
+        () => canvas,
+        () => Promise.reject(new Error('offline')),
+      ),
     ).resolves.toBe(blob);
     expect(ctx.drawImage).not.toHaveBeenCalled();
   });
@@ -462,5 +480,250 @@ describe('createStoryBlob', () => {
   it('fails clearly when the browser cannot produce the image', async () => {
     const { canvas } = fakeCanvas({ blob: false });
     await expect(createStoryBlob(story, () => canvas, noLogo)).rejects.toThrow('image');
+  });
+});
+
+describe('the images of the teams', () => {
+  const crest = (name: string) => ({ name }) as unknown as CanvasImageSource;
+  const crests = [crest('first'), crest('second')];
+  const logo = crest('logo');
+  const withTeamImages: StoryLayout = {
+    width: 1080,
+    height: 1920,
+    background: '#ffffff',
+    commands: [
+      { kind: 'image', role: 'logo', x: 72, y: 124, width: 56, height: 56 },
+      { kind: 'image', role: 'team-image', team: 0, x: 100, y: 300, width: 40, height: 40 },
+      { kind: 'image', role: 'team-image', team: 1, x: 600, y: 300, width: 40, height: 40 },
+    ],
+  };
+
+  it('draws the image of each team where the layout says, and the logo with its own image', () => {
+    const { ctx, images } = fakeContext();
+    drawStory(ctx, withTeamImages, logo, crests);
+    expect(images).toEqual([
+      [logo, 72, 124, 56, 56],
+      [crests[0], 100, 300, 40, 40],
+      [crests[1], 600, 300, 40, 40],
+    ]);
+  });
+
+  it('draws nothing for a team whose image is missing, and carries on', () => {
+    const { ctx, images } = fakeContext();
+    drawStory(ctx, withTeamImages, logo, [null, crests[1]]);
+    expect(images).toEqual([
+      [logo, 72, 124, 56, 56],
+      [crests[1], 600, 300, 40, 40],
+    ]);
+  });
+
+  it('draws no team images when none are given', () => {
+    const { ctx, images } = fakeContext();
+    drawStory(ctx, withTeamImages, logo);
+    expect(images).toEqual([[logo, 72, 124, 56, 56]]);
+  });
+});
+
+describe('loadStoryImage', () => {
+  function fakeImage() {
+    const image: {
+      src: string;
+      crossOrigin: string | null;
+      order: string[];
+      onload: (() => void) | null;
+      onerror: (() => void) | null;
+    } = { src: '', crossOrigin: null, order: [], onload: null, onerror: null };
+    return image;
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it('loads the address it is given, asking for it so that a canvas may use it', async () => {
+    const image = fakeImage();
+    let crossOriginWhenSrcWasSet: string | null = 'not read';
+    Object.defineProperty(image, 'src', {
+      set(value: string) {
+        crossOriginWhenSrcWasSet = image.crossOrigin;
+        (image as { _src?: string })._src = value;
+      },
+      get: () => (image as { _src?: string })._src ?? '',
+    });
+    const loading = loadStoryImage(
+      'https://res.test/crest.webp',
+      () => image as unknown as HTMLImageElement,
+    );
+    expect(image.src).toBe('https://res.test/crest.webp');
+    expect(crossOriginWhenSrcWasSet).toBe('anonymous');
+    image.onload?.();
+    await expect(loading).resolves.toBe(image);
+  });
+
+  it('gives back nothing when the image cannot be loaded', async () => {
+    const image = fakeImage();
+    const loading = loadStoryImage(
+      'https://res.test/x.webp',
+      () => image as unknown as HTMLImageElement,
+    );
+    image.onerror?.();
+    await expect(loading).resolves.toBeNull();
+  });
+
+  it('does not wait for ever, and ignores an answer that comes late', async () => {
+    vi.useFakeTimers();
+    const image = fakeImage();
+    const loading = loadStoryImage(
+      'https://res.test/x.webp',
+      () => image as unknown as HTMLImageElement,
+    );
+    await vi.advanceTimersByTimeAsync(5000);
+    image.onload?.();
+    await expect(loading).resolves.toBeNull();
+  });
+});
+
+describe('createStoryBlob with the images of an account', () => {
+  const base: StoryInput = {
+    teams: [
+      { title: 'Team 1', color: '#e53935', players: [{ name: 'A', isGoalkeeper: false }] },
+      { title: 'Team 2', color: '#1e88e5', players: [{ name: 'B', isGoalkeeper: false }] },
+    ],
+    location: '',
+    footer: '',
+    numbering: 'dot',
+    brand: 'Made with Kora Roster',
+  };
+  const withImages: StoryInput = {
+    ...base,
+    logoUrl: 'https://res.test/logo.webp',
+    teams: base.teams.map((t, i) => ({ ...t, imageUrl: `https://res.test/team-${i + 1}.webp` })),
+  };
+  const img = (name: string) => ({ name }) as unknown as CanvasImageSource;
+  const defaultLogo = img('kora');
+  const customLogo = img('custom');
+
+  function canvasWith() {
+    const { ctx, raw, texts, images } = fakeContext();
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => ctx),
+      toBlob: vi.fn((callback: (b: Blob | null) => void) => callback(new Blob(['png']))),
+    };
+    return { canvas: canvas as unknown as HTMLCanvasElement, raw, texts, images };
+  }
+  // The title of a panel is the 22 px text at its left; the matchday card repeats the names too.
+  const titleX = (
+    texts: { text: string; x: number; font: string; align: string }[],
+    title: string,
+  ) => texts.find((t) => t.text === title && t.align === 'left' && t.font.includes('22px'))?.x;
+
+  it('draws the logo of the account instead of the mark of Kora', async () => {
+    const { canvas, images } = canvasWith();
+    const loadLogo = vi.fn((url?: string) => Promise.resolve(url ? customLogo : defaultLogo));
+    await createStoryBlob(
+      withImages,
+      () => canvas,
+      loadLogo,
+      () => Promise.resolve(null),
+    );
+    expect(loadLogo).toHaveBeenCalledTimes(1);
+    expect(loadLogo).toHaveBeenCalledWith('https://res.test/logo.webp');
+    expect(images[0][0]).toBe(customLogo);
+  });
+
+  it.each([
+    ['cannot be loaded', () => Promise.resolve(null)],
+    ['throws while loading', () => Promise.reject(new Error('offline'))],
+  ])('falls back to the mark of Kora when the logo of the account %s', async (_label, custom) => {
+    const { canvas, images } = canvasWith();
+    const loadLogo = vi.fn((url?: string) => (url ? custom() : Promise.resolve(defaultLogo)));
+    await createStoryBlob(
+      withImages,
+      () => canvas,
+      loadLogo,
+      () => Promise.resolve(null),
+    );
+    expect(loadLogo.mock.calls.map((call) => call[0])).toEqual([
+      'https://res.test/logo.webp',
+      undefined,
+    ]);
+    expect(images[0][0]).toBe(defaultLogo);
+  });
+
+  it('loads the mark of Kora once, with no address, when the account has no logo', async () => {
+    const { canvas } = canvasWith();
+    const loadLogo = vi.fn<(url?: string) => Promise<CanvasImageSource | null>>(() =>
+      Promise.resolve(defaultLogo),
+    );
+    await createStoryBlob(base, () => canvas, loadLogo);
+    expect(loadLogo).toHaveBeenCalledTimes(1);
+    expect(loadLogo).toHaveBeenCalledWith();
+  });
+
+  it('loads the image of every team and draws each one in the place of its team', async () => {
+    const { canvas, images } = canvasWith();
+    const loadImage = vi.fn((url: string) => Promise.resolve(img(url)));
+    await createStoryBlob(
+      withImages,
+      () => canvas,
+      () => Promise.resolve(defaultLogo),
+      loadImage,
+    );
+    expect(loadImage.mock.calls.map((call) => call[0]).sort()).toEqual([
+      'https://res.test/team-1.webp',
+      'https://res.test/team-2.webp',
+    ]);
+    const drawnTeamImages = images.slice(1).map((args) => (args[0] as { name: string }).name);
+    expect(drawnTeamImages).toEqual([
+      'https://res.test/team-1.webp',
+      'https://res.test/team-2.webp',
+    ]);
+  });
+
+  it('makes the team whose image does not load without an image and without a gap, and keeps the other', async () => {
+    const plain = canvasWith();
+    await createStoryBlob(
+      base,
+      () => plain.canvas,
+      () => Promise.resolve(defaultLogo),
+    );
+
+    const { canvas, images, texts } = canvasWith();
+    const loadImage = (url: string) =>
+      Promise.resolve(url.endsWith('team-1.webp') ? null : img(url));
+    await createStoryBlob(
+      withImages,
+      () => canvas,
+      () => Promise.resolve(defaultLogo),
+      loadImage,
+    );
+    expect(images.slice(1)).toHaveLength(1);
+    expect((images[1][0] as { name: string }).name).toBe('https://res.test/team-2.webp');
+    expect(titleX(texts, 'TEAM 1')).toBe(titleX(plain.texts, 'TEAM 1'));
+    expect(titleX(texts, 'TEAM 2')).not.toBe(titleX(plain.texts, 'TEAM 2'));
+  });
+
+  it('makes the same story as without images when every image fails, even if loading throws', async () => {
+    const plain = canvasWith();
+    await createStoryBlob(
+      base,
+      () => plain.canvas,
+      () => Promise.resolve(defaultLogo),
+    );
+
+    for (const failing of [
+      () => Promise.resolve(null),
+      () => Promise.reject(new Error('offline')),
+    ]) {
+      const { canvas, texts, images } = canvasWith();
+      await createStoryBlob(
+        withImages,
+        () => canvas,
+        (url) => (url ? failing() : Promise.resolve(defaultLogo)),
+        failing,
+      );
+      expect(texts).toEqual(plain.texts);
+      expect(images.map((args) => args[0])).toEqual(plain.images.map((args) => args[0]));
+    }
   });
 });

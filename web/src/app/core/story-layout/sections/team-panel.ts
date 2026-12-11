@@ -8,6 +8,12 @@ import { playerRowCommands } from './player-row';
 const HEADER_PAD_X = 18;
 const ROWS_INSET_TOP = 8;
 const ROWS_INSET_X = 14;
+// The image of a team is a square that leaves a margin above and below in the header.
+const IMAGE_MARGIN = 8;
+const IMAGE_SIZE = PANEL_HEADER_HEIGHT - 2 * IMAGE_MARGIN;
+const IMAGE_GAP = 12;
+// What the title and the count must leave free between them when there is an image.
+const TITLE_COUNT_GAP = 12;
 
 // One team: its panel with the colored header, and under it a row for each player.
 export function teamPanelCommands(
@@ -33,6 +39,14 @@ export function teamPanelCommands(
   const tint = `${accent}2E`;
   const titleUpper = team.title.toUpperCase();
   const title = titleUpper.startsWith('TEAM') ? titleUpper : `TEAM ${titleUpper}`;
+  const count = `${team.players.length} JUG.`;
+
+  // The image is only made room for when the title still fits beside it and the count; a title
+  // that long keeps the whole header, as it would without an image.
+  const titleX = panelX + HEADER_PAD_X + IMAGE_SIZE + IMAGE_GAP;
+  const countLeft = panelX + colWidth - HEADER_PAD_X - measure(count, 18, 'bold');
+  const hasImage =
+    Boolean(team.imageUrl) && titleX + measure(title, 22, 'bold') + TITLE_COUNT_GAP <= countLeft;
 
   const commands: StoryCommand[] = [
     {
@@ -72,11 +86,24 @@ export function teamPanelCommands(
       radius: 0,
       fill: tint,
     },
+    ...(hasImage
+      ? [
+          {
+            kind: 'image' as const,
+            role: 'team-image' as const,
+            team: index,
+            x: panelX + HEADER_PAD_X,
+            y: panelY + (PANEL_HEADER_HEIGHT - IMAGE_SIZE) / 2,
+            width: IMAGE_SIZE,
+            height: IMAGE_SIZE,
+          },
+        ]
+      : []),
     {
       kind: 'text',
       role: 'title',
       team: index,
-      x: panelX + HEADER_PAD_X,
+      x: hasImage ? titleX : panelX + HEADER_PAD_X,
       y: panelY + PANEL_HEADER_HEIGHT / 2,
       text: title,
       size: 22,
@@ -91,7 +118,7 @@ export function teamPanelCommands(
       team: index,
       x: panelX + colWidth - HEADER_PAD_X,
       y: panelY + PANEL_HEADER_HEIGHT / 2,
-      text: `${team.players.length} JUG.`,
+      text: count,
       size: 18,
       weight: 'bold',
       color: theme.teamPanel.count,

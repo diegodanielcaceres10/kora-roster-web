@@ -45,6 +45,31 @@ export const pt: Dictionary = {
   locks: {
     signInLink: 'Entrar',
   },
+  brandImages: {
+    eyebrow: 'Marca',
+    title: 'Imagens',
+    description:
+      'Seu logo e uma imagem para cada equipe aparecem nas imagens que você compartilha.',
+    logo: 'Logo',
+    team: (n: number) => `Equipe ${n}`,
+    fileLabel: (what: string) => `Escolher uma imagem para ${what}`,
+    choose: 'Escolher imagem',
+    replace: 'Substituir',
+    remove: 'Remover',
+    busy: 'Processando…',
+    lockedNote: 'O logo e as imagens das equipes fazem parte do plano Pro.',
+    errors: {
+      unsupported_type: 'Use uma imagem JPG, PNG ou WebP.',
+      source_too_large: 'Esse arquivo é grande demais. Escolha um com menos de 8 MB.',
+      unreadable: 'Não foi possível ler essa imagem. Tente outra.',
+      too_heavy: 'Essa imagem é pesada demais mesmo depois de reduzida. Tente uma mais simples.',
+      not_pro: 'As imagens fazem parte do plano Pro.',
+      config_mismatch: 'O serviço de imagens não está configurado corretamente. Tente mais tarde.',
+      upload_failed: 'Não foi possível enviar a imagem. Tente novamente.',
+      save_failed: 'A imagem foi enviada, mas não foi possível salvá-la. Tente novamente.',
+      remove_failed: 'Não foi possível remover a imagem. Tente novamente.',
+    },
+  },
   preferences: {
     teamsSection: 'Personalização dos times',
     templateSection: 'Modelo para WhatsApp',

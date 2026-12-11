@@ -6,6 +6,8 @@ import { I18n } from '../../../i18n/i18n';
 import { STORY_BLOB } from '../../../image/story-image';
 import type { StoryInput } from '../../../core/story-layout';
 import { DEFAULT_PREFERENCES, Preferences } from '../../../preferences/preferences';
+import { BrandImages } from '../../../brand-images/brand-images';
+import { LOGO_URL_SIZE, TEAM_URL_SIZE } from '../../../brand-images/sizes';
 import { PREFERENCES_GATEWAY } from '../../../preferences/preferences-gateway';
 import { UserPreferences } from '../../../preferences/user-preferences';
 import {
@@ -29,7 +31,11 @@ const KEY = `kora:prefs:${USER.id}`;
 
 const mine = TEST_PREFERENCES;
 
-function setup(saved?: Preferences, cloud?: FakePreferencesGateway) {
+function setup(
+  saved?: Preferences,
+  cloud?: FakePreferencesGateway,
+  images?: { urlFor: (slot: string, size: number) => string | null },
+) {
   // The image of the preview is made with this stand-in, not with a canvas.
   const create = vi.fn<(input: StoryInput) => Promise<Blob>>(() =>
     Promise.resolve(new Blob(['png'], { type: 'image/png' })),
@@ -40,6 +46,7 @@ function setup(saved?: Preferences, cloud?: FakePreferencesGateway) {
       { provide: Auth, useValue: signedInAuth(USER) },
       { provide: STORY_BLOB, useValue: create },
       ...(cloud ? [{ provide: PREFERENCES_GATEWAY, useValue: cloud }] : []),
+      ...(images ? [{ provide: BrandImages, useValue: images }] : []),
     ],
   });
   if (saved) localStorage.setItem(KEY, JSON.stringify({ version: 2, preferences: saved }));
@@ -291,6 +298,31 @@ describe('PreferencesEditor', () => {
       expect([input.footer, input.numbering]).toEqual(['', 'dot']);
       expect(input.brand).toBe(T.tool.result.storyBrand);
       expect(input.theme).toBe('light');
+    });
+
+    it('puts the logo and the images of the first two teams of the account in the preview', async () => {
+      const urls: Record<string, string> = {
+        logo: 'https://img.test/logo',
+        'team-2': 'https://img.test/t2',
+      };
+      const t = setup(undefined, undefined, {
+        urlFor: (slot, size) => (urls[slot] ? `${urls[slot]}/${size}` : null),
+      });
+      await open(t);
+      const input = lastInput(t);
+      expect(input.logoUrl).toBe(`https://img.test/logo/${LOGO_URL_SIZE}`);
+      expect(input.teams.map((x) => x.imageUrl)).toEqual([
+        undefined,
+        `https://img.test/t2/${TEAM_URL_SIZE}`,
+      ]);
+    });
+
+    it('has no images in the preview for an account that has none to show', async () => {
+      const t = setup(undefined, undefined, { urlFor: () => null });
+      await open(t);
+      const input = lastInput(t);
+      expect(input.logoUrl).toBeUndefined();
+      expect(input.teams.every((x) => x.imageUrl === undefined)).toBe(true);
     });
 
     it('follows what is typed and chosen in the template', async () => {
